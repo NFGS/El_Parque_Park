@@ -1,0 +1,116 @@
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE ENTRADA
+==============================
+Vehiculo: CARRO ABC123
+Cliente:  Ana Gomez
+Entrada:  08:00
+==============================
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE ENTRADA
+==============================
+Vehiculo: MOTO XYZ98F
+Cliente:  Luis Rios
+Entrada:  08:15
+==============================
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE ENTRADA
+==============================
+Vehiculo: BICICLETA B-07
+Cliente:  Luis Rios
+Entrada:  08:30
+==============================
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE ENTRADA
+==============================
+Vehiculo: CARRO DEF456
+Cliente:  Marta Lopez
+Entrada:  09:00
+==============================
+
+No hay cupo para CARRO (GHI789)
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE SALIDA
+==============================
+Vehiculo: CARRO ABC123
+Cliente:  Ana Gomez
+Entrada:  08:00
+Salida:   10:20
+Tiempo:   3 h
+Valor:    $12.000
+Pago:     EFECTIVO
+==============================
+[CORREO] Para: ana@correo.com | Asunto: Salida registrada
+         Su vehiculo ABC123 salio a las 10:20.
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE SALIDA
+==============================
+Vehiculo: MOTO XYZ98F
+Cliente:  Luis Rios
+Entrada:  08:15
+Salida:   09:00
+Tiempo:   1 h
+Valor:    $1.800
+Pago:     NEQUI
+Ref.:     NEQUI-1001
+==============================
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE SALIDA
+==============================
+Vehiculo: BICICLETA B-07
+Cliente:  Luis Rios
+Entrada:  08:30
+Salida:   12:00
+Tiempo:   4 h
+Valor:    $1.854
+Pago:     TARJETA
+==============================
+
+==============================
+     PARQUEADERO EL PARQUE
+      TIQUETE DE SALIDA
+==============================
+Vehiculo: CARRO DEF456
+Cliente:  Marta Lopez
+Entrada:  09:00
+Salida:   17:00
+Tiempo:   8 h
+Valor:    Mensualidad
+Pago:     EFECTIVO
+==============================
+[CORREO] Para: marta@correo.com | Asunto: Salida registrada
+         Su vehiculo DEF456 salio a las 17:00.
+
+No se encontro el vehiculo ZZZ000
+
+======= CIERRE DE CAJA =======
+Efectivo: $12.000
+Tarjeta:  $1.854
+Nequi:    $1.800
+Total:    $15.654
+==============================
+
+====== REPORTE MENSUAL =======
+Carros:     2
+Motos:      1
+Bicicletas: 1
+Ingresos:   $15.654
+==============================
+
+[CORREO] Para: ana@correo.com | Asunto: Promocion
+         Este fin de semana la primera hora es gratis.
+[CORREO] Para: marta@correo.com | Asunto: Promocion
+         Este fin de semana la primera hora es gratis.
+

@@ -1,0 +1,14 @@
+# Memoria y material local (no se entregan)
+AGENTS.md
+_material/
+.opencode/
+
+# Java
+*.class
+out/
+salida-actual*.txt
+
+# IDEs
+.idea/
+.vscode/
+*.iml
