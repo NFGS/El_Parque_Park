@@ -1,21 +1,46 @@
 package parqueadero.modelo;
 
-public class Cliente {
+/**
+ * Cliente del parqueadero con un contrato de pago uniforme para todas sus variantes.
+ */
+public abstract class Cliente {
 
-    protected String nombre;
-    protected String correo;
-    protected boolean estudiante;
-    protected double totalPagado;
+    private final String nombre;
+    private final String correo;
+    private double totalPagado;
 
-    public Cliente(String nombre, String correo, boolean estudiante) {
+    protected Cliente(String nombre, String correo) {
         this.nombre = nombre;
         this.correo = correo;
-        this.estudiante = estudiante;
     }
 
-    public void pagar(double valor) {
+    /**
+     * Registra el valor pagado por el cliente en su total pagado.
+     *
+     * @param valor valor pagado en el evento
+     */
+    public final void pagar(double valor) {
         totalPagado = totalPagado + valor;
     }
+
+    /**
+     * Calcula el valor a cobrar según las condiciones del cliente.
+     * Invariante: toda variante que devuelva 0 debe reportar
+     * {@code esMensualidad() == true}.
+     *
+     * @param valorBase valor calculado por el parqueadero antes de aplicar las
+     *                 condiciones del cliente
+     * @return valor a cobrar
+     */
+    public abstract double calcularValor(double valorBase);
+
+    /**
+     * Indica si el cliente paga con mensualidad; el tiquete muestra
+     * "Mensualidad" en lugar del valor.
+     *
+     * @return {@code true} si el cliente paga con mensualidad
+     */
+    public abstract boolean esMensualidad();
 
     public String getNombre() {
         return nombre;
@@ -25,10 +50,11 @@ public class Cliente {
         return correo;
     }
 
-    public boolean isEstudiante() {
-        return estudiante;
-    }
-
+    /**
+     * Total cobrado al cliente en los eventos registrados.
+     *
+     * @return suma de los valores pagados por el cliente
+     */
     public double getTotalPagado() {
         return totalPagado;
     }

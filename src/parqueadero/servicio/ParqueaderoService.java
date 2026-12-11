@@ -6,7 +6,6 @@ import parqueadero.caja.Caja;
 import parqueadero.impresion.ImpresoraConsola;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
@@ -73,24 +72,18 @@ public class ParqueaderoService {
 
         long horas = CalculadoraPermanencia.calcularHoras(registro.horaEntrada, hora);
 
-        double valor;
+        double valorBase;
         if (registro.tipo.equals("CARRO")) {
-            valor = horas * 4000;
+            valorBase = horas * 4000;
         } else if (registro.tipo.equals("MOTO")) {
-            valor = horas * 2000;
+            valorBase = horas * 2000;
         } else if (registro.tipo.equals("BICICLETA")) {
-            valor = horas * 500;
+            valorBase = horas * 500;
         } else {
-            valor = 0;
+            valorBase = 0;
         }
 
-        if (registro.cliente.isEstudiante()) {
-            valor = valor - (valor * 0.10);
-        }
-
-        if (registro.cliente instanceof ClienteMensualidad) {
-            valor = 0;
-        }
+        double valor = registro.cliente.calcularValor(valorBase);
 
         String referencia = "";
         switch (medioPago) {
@@ -112,9 +105,7 @@ public class ParqueaderoService {
                 return;
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(valor);
-        }
+        registro.cliente.pagar(valor);
 
         registro.horaSalida = hora;
         registro.valor = valor;
