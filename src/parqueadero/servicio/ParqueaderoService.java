@@ -3,6 +3,7 @@ package parqueadero.servicio;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import parqueadero.caja.Caja;
@@ -12,6 +13,8 @@ import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.MedioPago;
+import parqueadero.pago.ResultadoPago;
 import parqueadero.promocion.Promociones;
 import parqueadero.reporte.ReporteMensual;
 import parqueadero.repositorio.RepositorioMemoria;
@@ -23,19 +26,19 @@ public class ParqueaderoService {
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private Promociones promociones = new Promociones(notificador);
     private ImpresoraTiquetes impresora = new ImpresoraConsola();
-    private Caja caja = new Caja();
     private ReporteMensual reporte = new ReporteMensual();
 
-    private int consecutivoNequi = 1000;
-
     private final List<Vehiculo> tipos;
+    private final List<MedioPago> mediosPago;
+    private final Caja caja;
 
     /**
-     * Crea el servicio con el catálogo de tipos de vehículo soportados.
+     * Crea el servicio con los catálogos de tipos de vehículo y de medios de pago soportados.
      *
-     * @param tipos tipos de vehículo del parqueadero
+     * @param tipos      tipos de vehículo del parqueadero
+     * @param mediosPago medios de pago aceptados en la salida; su orden define el cierre de caja
      */
-    public ParqueaderoService(List<Vehiculo> tipos) {
+    public ParqueaderoService(List<Vehiculo> tipos, List<MedioPago> mediosPago) {
         this.tipos = List.copyOf(tipos);
         Set<String> tiposVistos = new HashSet<>();
         for (Vehiculo tipo : this.tipos) {
@@ -43,6 +46,15 @@ public class ParqueaderoService {
                 throw new IllegalArgumentException("Tipo duplicado en el catalogo: " + tipo.getTipo());
             }
         }
+        this.mediosPago = List.copyOf(mediosPago);
+        Set<String> codigosVistos = new HashSet<>();
+        for (MedioPago medio : this.mediosPago) {
+            if (!codigosVistos.add(medio.getCodigo())) {
+                throw new IllegalArgumentException(
+                        "Medio de pago duplicado en el catalogo: " + medio.getCodigo());
+            }
+        }
+        this.caja = new Caja(this.mediosPago);
     }
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
@@ -74,7 +86,7 @@ public class ParqueaderoService {
         System.out.println();
     }
 
-    public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
+    public void registrarSalida(String identificador, LocalDateTime hora, MedioPago medioPago) {
         Registro registro = repositorio.buscarActivo(identificador);
         if (registro == null) {
             System.out.println("No se encontro el vehiculo " + identificador);
@@ -88,34 +100,25 @@ public class ParqueaderoService {
 
         double valor = registro.cliente.calcularValor(valorBase);
 
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                caja.acumularEfectivo(valor);
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                caja.acumularTarjeta(valor);
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                caja.acumularNequi(valor);
-                break;
-            default:
-                System.out.println("Medio de pago no valido: " + medioPago);
-                System.out.println();
-                return;
+        Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
+        MedioPago medioCatalogo = buscarMedioEnCatalogo(medioPago.getCodigo());
+        if (medioCatalogo == null) {
+            System.out.println("Medio de pago no valido: " + medioPago.getCodigo());
+            System.out.println();
+            return;
         }
 
-        registro.cliente.pagar(valor);
+        ResultadoPago pago = medioCatalogo.cobrar(valor);
+        caja.acumular(medioCatalogo, pago.valor());
+
+        registro.cliente.pagar(pago.valor());
 
         registro.horaSalida = hora;
-        registro.valor = valor;
-        registro.medioPago = medioPago;
+        registro.valor = pago.valor();
+        registro.medioPago = medioCatalogo.getCodigo();
         registro.activo = false;
 
-        impresora.imprimirSalida(registro, horas, referencia);
+        impresora.imprimirSalida(registro, horas, pago.referencia());
 
         if (registro.cliente.getCorreo() != null) {
             notificador.enviar(registro.cliente.getCorreo(), "Salida registrada",
@@ -144,5 +147,14 @@ public class ParqueaderoService {
             }
         }
         return false;
+    }
+
+    private MedioPago buscarMedioEnCatalogo(String codigo) {
+        for (MedioPago medio : mediosPago) {
+            if (medio.getCodigo().equals(codigo)) {
+                return medio;
+            }
+        }
+        return null;
     }
 }
