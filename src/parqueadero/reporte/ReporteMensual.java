@@ -1,13 +1,15 @@
 package parqueadero.reporte;
 
 import java.util.List;
+import java.util.Locale;
 
 import parqueadero.formato.FormatoMoneda;
 import parqueadero.modelo.Registro;
+import parqueadero.modelo.Vehiculo;
 
 /**
- * Cuenta los registros por tipo, suma los ingresos de los cerrados
- * e imprime el reporte en consola.
+ * Cuenta los registros de cada tipo de vehículo soportado, suma los ingresos
+ * de los cerrados e imprime el reporte en consola.
  */
 public class ReporteMensual {
 
@@ -15,33 +17,39 @@ public class ReporteMensual {
 
     /**
      * Genera e imprime en consola el reporte mensual a partir de todos los registros
-     * del parqueadero.
+     * del parqueadero y del catálogo de tipos de vehículo soportados.
      *
      * @param registros registros activos e inactivos
+     * @param tipos tipos de vehículo soportados, en el orden en que se muestran
      */
-    public void generar(List<Registro> registros) {
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
+    public void generar(List<Registro> registros, List<Vehiculo> tipos) {
         double ingresos = 0;
         for (Registro r : registros) {
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
-            }
             if (!r.activo) {
                 ingresos = ingresos + r.valor;
             }
         }
+
         System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
+        for (Vehiculo tipo : tipos) {
+            int conteo = contarPorTipo(registros, tipo.getTipo());
+            if (conteo > 0) {
+                String linea = String.format(Locale.ROOT, "%-12s%s", tipo.getEtiquetaReporte() + ":", conteo);
+                System.out.println(linea);
+            }
+        }
         System.out.println("Ingresos:   " + FormatoMoneda.pesos(ingresos));
         System.out.println(SEPARADOR);
         System.out.println();
+    }
+
+    private int contarPorTipo(List<Registro> registros, String tipo) {
+        int conteo = 0;
+        for (Registro r : registros) {
+            if (tipo.equals(r.tipo)) {
+                conteo++;
+            }
+        }
+        return conteo;
     }
 }

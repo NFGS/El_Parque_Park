@@ -22,6 +22,33 @@ public abstract class Vehiculo {
      */
     public abstract String getIdentificador();
 
+    /**
+     * Tarifa por hora o fracción que aplica al tipo de vehículo.
+     *
+     * @return valor de la tarifa por hora
+     */
+    public abstract double getTarifaPorHora();
+
+    /**
+     * Cantidad de vehículos de este tipo que pueden estar activos a la vez.
+     *
+     * @return cupo máximo del tipo de vehículo
+     */
+    public abstract int getCupoMaximo();
+
+    /**
+     * Etiqueta del tipo de vehículo en el reporte mensual.
+     *
+     * @return etiqueta del tipo, por ejemplo {@code Carros}
+     */
+    public abstract String getEtiquetaReporte();
+
+    /**
+     * Clave estable y única del tipo de vehículo, usada para agrupar los registros
+     * y para calcular los cupos.
+     *
+     * @return clave del tipo de vehículo
+     */
     public final String getTipo() {
         return tipo;
     }

@@ -1,6 +1,7 @@
 package parqueadero.app;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Carro;
@@ -9,6 +10,7 @@ import parqueadero.modelo.ClienteEstandar;
 import parqueadero.modelo.ClienteEstudiante;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
+import parqueadero.modelo.Vehiculo;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
 import parqueadero.servicio.ParqueaderoService;
@@ -16,7 +18,16 @@ import parqueadero.servicio.ParqueaderoService;
 public class Main {
 
     public static void main(String[] args) {
-        ParqueaderoService servicio = new ParqueaderoService();
+        Carro carroAna = new Carro("ABC123");
+        Moto motoLuis = new Moto("XYZ98F");
+        Bicicleta bicicletaLuis = new Bicicleta("B-07");
+        Carro carroMarta = new Carro("DEF456");
+        Carro carroJorge = new Carro("GHI789");
+
+        // Un representante de cada tipo soportado: el reporte solo usa su tipo y su etiqueta.
+        List<Vehiculo> catalogoTipos = List.of(carroAna, motoLuis, bicicletaLuis);
+
+        ParqueaderoService servicio = new ParqueaderoService(catalogoTipos);
         Taquillero taquillero = new Taquillero(servicio);
         Administrador administrador = new Administrador(servicio);
 
@@ -25,11 +36,11 @@ public class Main {
         Cliente marta = new ClienteMensualidad("Marta Lopez", "marta@correo.com");
         Cliente jorge = new ClienteEstandar("Jorge Perez", null);
 
-        taquillero.registrarEntrada(new Carro("ABC123"), ana, LocalDateTime.of(2026, 11, 27, 8, 0));
-        taquillero.registrarEntrada(new Moto("XYZ98F"), luis, LocalDateTime.of(2026, 11, 27, 8, 15));
-        taquillero.registrarEntrada(new Bicicleta("B-07"), luis, LocalDateTime.of(2026, 11, 27, 8, 30));
-        taquillero.registrarEntrada(new Carro("DEF456"), marta, LocalDateTime.of(2026, 11, 27, 9, 0));
-        taquillero.registrarEntrada(new Carro("GHI789"), jorge, LocalDateTime.of(2026, 11, 27, 9, 10));
+        taquillero.registrarEntrada(carroAna, ana, LocalDateTime.of(2026, 11, 27, 8, 0));
+        taquillero.registrarEntrada(motoLuis, luis, LocalDateTime.of(2026, 11, 27, 8, 15));
+        taquillero.registrarEntrada(bicicletaLuis, luis, LocalDateTime.of(2026, 11, 27, 8, 30));
+        taquillero.registrarEntrada(carroMarta, marta, LocalDateTime.of(2026, 11, 27, 9, 0));
+        taquillero.registrarEntrada(carroJorge, jorge, LocalDateTime.of(2026, 11, 27, 9, 10));
 
         taquillero.registrarSalida("ABC123", LocalDateTime.of(2026, 11, 27, 10, 20), "EFECTIVO");
         taquillero.registrarSalida("XYZ98F", LocalDateTime.of(2026, 11, 27, 9, 0), "NEQUI");

@@ -1,6 +1,9 @@
 package parqueadero.servicio;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import parqueadero.caja.Caja;
 import parqueadero.impresion.ImpresoraConsola;
@@ -25,24 +28,32 @@ public class ParqueaderoService {
 
     private int consecutivoNequi = 1000;
 
+    private final List<Vehiculo> tipos;
+
+    /**
+     * Crea el servicio con el catálogo de tipos de vehículo soportados.
+     *
+     * @param tipos tipos de vehículo del parqueadero
+     */
+    public ParqueaderoService(List<Vehiculo> tipos) {
+        this.tipos = List.copyOf(tipos);
+        Set<String> tiposVistos = new HashSet<>();
+        for (Vehiculo tipo : this.tipos) {
+            if (!tiposVistos.add(tipo.getTipo())) {
+                throw new IllegalArgumentException("Tipo duplicado en el catalogo: " + tipo.getTipo());
+            }
+        }
+    }
+
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador = vehiculo.getIdentificador();
 
-        int cupos;
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-            case "MOTO":
-                cupos = 3;
-                break;
-            case "BICICLETA":
-                cupos = 5;
-                break;
-            default:
-                System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-                return;
+        if (!esTipoSoportado(vehiculo.getTipo())) {
+            System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
+            return;
         }
+
+        int cupos = vehiculo.getCupoMaximo();
 
         if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
@@ -55,6 +66,7 @@ public class ParqueaderoService {
         registro.tipo = vehiculo.getTipo();
         registro.cliente = cliente;
         registro.horaEntrada = hora;
+        registro.tarifaPorHora = vehiculo.getTarifaPorHora();
         registro.activo = true;
         repositorio.guardar(registro);
 
@@ -72,16 +84,7 @@ public class ParqueaderoService {
 
         long horas = CalculadoraPermanencia.calcularHoras(registro.horaEntrada, hora);
 
-        double valorBase;
-        if (registro.tipo.equals("CARRO")) {
-            valorBase = horas * 4000;
-        } else if (registro.tipo.equals("MOTO")) {
-            valorBase = horas * 2000;
-        } else if (registro.tipo.equals("BICICLETA")) {
-            valorBase = horas * 500;
-        } else {
-            valorBase = 0;
-        }
+        double valorBase = horas * registro.tarifaPorHora;
 
         double valor = registro.cliente.calcularValor(valorBase);
 
@@ -126,11 +129,20 @@ public class ParqueaderoService {
     }
 
     public void generarReporteMensual() {
-        reporte.generar(repositorio.listar());
+        reporte.generar(repositorio.listar(), tipos);
     }
 
     public void enviarCorreoPromocional(String mensaje) {
         promociones.enviar(repositorio.listar(), mensaje);
         System.out.println();
+    }
+
+    private boolean esTipoSoportado(String tipo) {
+        for (Vehiculo tipoCatalogo : tipos) {
+            if (tipoCatalogo.getTipo().equals(tipo)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
