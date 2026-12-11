@@ -15,8 +15,8 @@ public class Main {
 
     public static void main(String[] args) {
         ParqueaderoService servicio = new ParqueaderoService();
-        Taquillero taquillero = new Taquillero("Pedro", servicio);
-        Administrador administrador = new Administrador("Laura", servicio);
+        Taquillero taquillero = new Taquillero(servicio);
+        Administrador administrador = new Administrador(servicio);
 
         Cliente ana = new Cliente("Ana Gomez", "ana@correo.com", false);
         Cliente luis = new Cliente("Luis Rios", null, true);
