@@ -1,6 +1,5 @@
 package parqueadero.servicio;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 import parqueadero.caja.Caja;
@@ -12,13 +11,16 @@ import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.promocion.Promociones;
 import parqueadero.reporte.ReporteMensual;
 import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.tiempo.CalculadoraPermanencia;
 
 public class ParqueaderoService {
 
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
+    private Promociones promociones = new Promociones(notificador);
     private ImpresoraTiquetes impresora = new ImpresoraConsola();
     private Caja caja = new Caja();
     private ReporteMensual reporte = new ReporteMensual();
@@ -75,11 +77,7 @@ public class ParqueaderoService {
             return;
         }
 
-        long minutos = Duration.between(registro.horaEntrada, hora).toMinutes();
-        long horas = minutos / 60;
-        if (minutos % 60 != 0) {
-            horas = horas + 1;
-        }
+        long horas = CalculadoraPermanencia.calcularHoras(registro.horaEntrada, hora);
 
         double valor;
         if (registro.tipo.equals("CARRO")) {
@@ -147,11 +145,7 @@ public class ParqueaderoService {
     }
 
     public void enviarCorreoPromocional(String mensaje) {
-        for (Registro r : repositorio.listar()) {
-            if (r.cliente.getCorreo() != null) {
-                notificador.enviar(r.cliente.getCorreo(), "Promocion", mensaje);
-            }
-        }
+        promociones.enviar(repositorio.listar(), mensaje);
         System.out.println();
     }
 }
