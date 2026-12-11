@@ -3,6 +3,9 @@ package parqueadero.app;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import parqueadero.caja.Caja;
+import parqueadero.impresion.ImpresoraConsola;
+import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
@@ -11,10 +14,16 @@ import parqueadero.modelo.ClienteEstudiante;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
 import parqueadero.modelo.Vehiculo;
+import parqueadero.notificacion.Notificador;
+import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.CatalogoMedios;
 import parqueadero.pago.Efectivo;
-import parqueadero.pago.MedioPago;
 import parqueadero.pago.Nequi;
 import parqueadero.pago.Tarjeta;
+import parqueadero.promocion.Promociones;
+import parqueadero.reporte.ReporteMensual;
+import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.repositorio.RepositorioRegistros;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
 import parqueadero.servicio.ParqueaderoService;
@@ -35,9 +44,18 @@ public class Main {
         Tarjeta tarjeta = new Tarjeta();
         Nequi nequi = new Nequi();
         // El orden de esta lista define el orden de las líneas del cierre de caja.
-        List<MedioPago> mediosPago = List.of(efectivo, tarjeta, nequi);
+        CatalogoMedios catalogoMedios = new CatalogoMedios(List.of(efectivo, tarjeta, nequi));
 
-        ParqueaderoService servicio = new ParqueaderoService(catalogoTipos, mediosPago);
+        // Punto de ensamblaje: las piezas se crean aquí y se entregan al servicio ya construidas.
+        RepositorioRegistros repositorio = new RepositorioMemoria();
+        Notificador notificador = new NotificadorCorreo();
+        Promociones promociones = new Promociones(notificador);
+        ImpresoraTiquetes impresora = new ImpresoraConsola();
+        ReporteMensual reporte = new ReporteMensual();
+        Caja caja = new Caja(catalogoMedios);
+
+        ParqueaderoService servicio = new ParqueaderoService(catalogoTipos, catalogoMedios,
+                repositorio, notificador, promociones, impresora, reporte, caja);
         Taquillero taquillero = new Taquillero(servicio);
         Administrador administrador = new Administrador(servicio);
 

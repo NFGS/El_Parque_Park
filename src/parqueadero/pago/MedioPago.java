@@ -8,7 +8,7 @@ public interface MedioPago {
 
     /**
      * Clave estable del medio de pago. Se imprime en el tiquete, se guarda en el registro
-     * y agrupa los cobros de la caja. El servicio lo usa para buscar el medio en el catálogo.
+     * y agrupa los cobros de la caja. El catálogo de medios lo usa para buscar el medio.
      *
      * @return código en mayúsculas, por ejemplo {@code EFECTIVO}
      */

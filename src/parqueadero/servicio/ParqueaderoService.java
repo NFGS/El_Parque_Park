@@ -7,56 +7,66 @@ import java.util.Objects;
 import java.util.Set;
 
 import parqueadero.caja.Caja;
-import parqueadero.impresion.ImpresoraConsola;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.Notificador;
-import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.CatalogoMedios;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.ResultadoPago;
 import parqueadero.promocion.Promociones;
 import parqueadero.reporte.ReporteMensual;
-import parqueadero.repositorio.RepositorioMemoria;
 import parqueadero.repositorio.RepositorioRegistros;
 import parqueadero.tiempo.CalculadoraPermanencia;
 
 public class ParqueaderoService {
 
-    private RepositorioRegistros repositorio = new RepositorioMemoria();
-    private Notificador notificador = new NotificadorCorreo();
-    private Promociones promociones = new Promociones(notificador);
-    private ImpresoraTiquetes impresora = new ImpresoraConsola();
-    private ReporteMensual reporte = new ReporteMensual();
-
     private final List<Vehiculo> tipos;
-    private final List<MedioPago> mediosPago;
+    private final CatalogoMedios catalogoMedios;
+    private final RepositorioRegistros repositorio;
+    private final Notificador notificador;
+    private final Promociones promociones;
+    private final ImpresoraTiquetes impresora;
+    private final ReporteMensual reporte;
     private final Caja caja;
 
     /**
-     * Crea el servicio con los catálogos de tipos de vehículo y de medios de pago soportados.
+     * Crea el servicio con sus dependencias ya construidas; el ensamblaje ocurre en Main.
+     * Caja, Promociones, ReporteMensual y CatalogoMedios son clases concretas: no tienen
+     * una segunda implementación prevista.
      *
-     * @param tipos      tipos de vehículo del parqueadero
-     * @param mediosPago medios de pago aceptados en la salida; su orden define el cierre de caja
+     * @param tipos          tipos de vehículo del parqueadero, sin tipos repetidos
+     * @param catalogoMedios medios de pago aceptados en la salida
+     * @param repositorio    almacén de los registros de entrada y salida
+     * @param notificador    canal para avisar a los clientes
+     * @param promociones    envío de la promoción a los clientes
+     * @param impresora      impresora de los tiquetes de entrada y salida
+     * @param reporte        generador del reporte mensual
+     * @param caja           caja que acumula y cierra los cobros; debe construirse con el
+     *                       mismo catálogo de medios que recibe el servicio
+     * @throws IllegalArgumentException si el catálogo de tipos repite un tipo
+     * @throws NullPointerException si alguna dependencia es null
      */
-    public ParqueaderoService(List<Vehiculo> tipos, List<MedioPago> mediosPago) {
+    public ParqueaderoService(List<Vehiculo> tipos, CatalogoMedios catalogoMedios,
+            RepositorioRegistros repositorio, Notificador notificador, Promociones promociones,
+            ImpresoraTiquetes impresora, ReporteMensual reporte, Caja caja) {
         this.tipos = List.copyOf(tipos);
         Set<String> tiposVistos = new HashSet<>();
         for (Vehiculo tipo : this.tipos) {
             if (!tiposVistos.add(tipo.getTipo())) {
-                throw new IllegalArgumentException("Tipo duplicado en el catalogo: " + tipo.getTipo());
-            }
-        }
-        this.mediosPago = List.copyOf(mediosPago);
-        Set<String> codigosVistos = new HashSet<>();
-        for (MedioPago medio : this.mediosPago) {
-            if (!codigosVistos.add(medio.getCodigo())) {
                 throw new IllegalArgumentException(
-                        "Medio de pago duplicado en el catalogo: " + medio.getCodigo());
+                        "Tipo duplicado en el catalogo: " + tipo.getTipo());
             }
         }
-        this.caja = new Caja(this.mediosPago);
+        this.catalogoMedios = Objects.requireNonNull(catalogoMedios,
+                "El catalogo de medios es obligatorio");
+        this.repositorio = Objects.requireNonNull(repositorio, "El repositorio es obligatorio");
+        this.notificador = Objects.requireNonNull(notificador, "El notificador es obligatorio");
+        this.promociones = Objects.requireNonNull(promociones, "Las promociones son obligatorias");
+        this.impresora = Objects.requireNonNull(impresora, "La impresora es obligatoria");
+        this.reporte = Objects.requireNonNull(reporte, "El reporte es obligatorio");
+        this.caja = Objects.requireNonNull(caja, "La caja es obligatoria");
     }
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
@@ -103,7 +113,7 @@ public class ParqueaderoService {
         double valor = registro.cliente.calcularValor(valorBase);
 
         Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
-        MedioPago medioCatalogo = buscarMedioEnCatalogo(medioPago.getCodigo());
+        MedioPago medioCatalogo = catalogoMedios.buscarPorCodigo(medioPago.getCodigo());
         if (medioCatalogo == null) {
             System.out.println("Medio de pago no valido: " + medioPago.getCodigo());
             System.out.println();
@@ -152,14 +162,5 @@ public class ParqueaderoService {
             }
         }
         return false;
-    }
-
-    private MedioPago buscarMedioEnCatalogo(String codigo) {
-        for (MedioPago medio : mediosPago) {
-            if (medio.getCodigo().equals(codigo)) {
-                return medio;
-            }
-        }
-        return null;
     }
 }

@@ -1,12 +1,11 @@
 package parqueadero.caja;
 
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 
 import parqueadero.formato.FormatoMoneda;
+import parqueadero.pago.CatalogoMedios;
 import parqueadero.pago.MedioPago;
 
 /**
@@ -18,24 +17,18 @@ public class Caja {
     private static final String SEPARADOR = "==============================";
     private static final int ANCHO_ROTULO = 10;
 
-    private final List<MedioPago> mediosPago;
+    private final CatalogoMedios catalogoMedios;
     private final Map<String, Double> totalesPorCodigo = new HashMap<>();
 
     /**
      * Crea la caja para los medios de pago aceptados por el parqueadero.
      *
-     * @param mediosPago medios de pago; su orden define el orden de las líneas del cierre
-     * @throws IllegalArgumentException si el catálogo repite un código
+     * @param catalogoMedios medios de pago; su orden define el orden de las líneas del cierre
+     * @throws NullPointerException si el catálogo es null
      */
-    public Caja(List<MedioPago> mediosPago) {
-        this.mediosPago = List.copyOf(mediosPago);
-        Set<String> codigosVistos = new HashSet<>();
-        for (MedioPago medio : this.mediosPago) {
-            if (!codigosVistos.add(medio.getCodigo())) {
-                throw new IllegalArgumentException(
-                        "Medio de pago duplicado en la caja: " + medio.getCodigo());
-            }
-        }
+    public Caja(CatalogoMedios catalogoMedios) {
+        this.catalogoMedios = Objects.requireNonNull(catalogoMedios,
+                "El catalogo de medios es obligatorio");
     }
 
     /**
@@ -47,22 +40,23 @@ public class Caja {
      */
     public void acumular(MedioPago medioPago, double valor) {
         String codigo = medioPago.getCodigo();
-        if (!perteneceAlCatalogo(codigo)) {
-            throw new IllegalArgumentException("Medio de pago fuera del catalogo de caja: " + codigo);
+        if (catalogoMedios.buscarPorCodigo(codigo) == null) {
+            throw new IllegalArgumentException(
+                    "Medio de pago fuera del catalogo de caja: " + codigo);
         }
         totalesPorCodigo.merge(codigo, valor, Double::sum);
     }
 
     /**
      * Imprime el corte por medio de pago y reinicia los totales acumulados.
-     * Solo aparecen los medios con cobros desde el cierre anterior, en el orden de la lista.
+     * Solo aparecen los medios con cobros desde el cierre anterior, en el orden del catálogo.
      */
     public void cerrar() {
         System.out.println("======= CIERRE DE CAJA =======");
         double total = 0;
-        // Se recorre la lista y no el mapa: el orden del cierre y la suma no dependen
-        // del orden interno de HashMap.
-        for (MedioPago medioPago : mediosPago) {
+        // Se recorre el catálogo y no el mapa: el orden del cierre no depende del orden
+        // interno de HashMap.
+        for (MedioPago medioPago : catalogoMedios.listar()) {
             Double totalMedio = totalesPorCodigo.get(medioPago.getCodigo());
             if (totalMedio != null) {
                 imprimirLinea(medioPago.getEtiquetaCierre(), totalMedio);
@@ -73,15 +67,6 @@ public class Caja {
         System.out.println(SEPARADOR);
         System.out.println();
         totalesPorCodigo.clear();
-    }
-
-    private boolean perteneceAlCatalogo(String codigo) {
-        for (MedioPago medio : mediosPago) {
-            if (medio.getCodigo().equals(codigo)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void imprimirLinea(String etiqueta, double valor) {
