@@ -18,6 +18,7 @@ import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.Notificador;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.pago.CatalogoMedios;
+import parqueadero.pago.Daviplata;
 import parqueadero.pago.Efectivo;
 import parqueadero.pago.Nequi;
 import parqueadero.pago.Tarjeta;
@@ -46,8 +47,10 @@ public class Main {
         Efectivo efectivo = new Efectivo();
         Tarjeta tarjeta = new Tarjeta();
         Nequi nequi = new Nequi();
+        Daviplata daviplata = new Daviplata();
         // El orden de esta lista define el orden de las líneas del cierre de caja.
-        CatalogoMedios catalogoMedios = new CatalogoMedios(List.of(efectivo, tarjeta, nequi));
+        CatalogoMedios catalogoMedios =
+                new CatalogoMedios(List.of(efectivo, tarjeta, nequi, daviplata));
 
         // Punto de ensamblaje: las piezas se crean aquí y se entregan al servicio ya construidas.
         RepositorioRegistros repositorio = new RepositorioMemoria();
