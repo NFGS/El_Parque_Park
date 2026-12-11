@@ -1,20 +1,28 @@
 package parqueadero.modelo;
 
-public class Vehiculo {
+/**
+ * Vehículo que puede ingresar al parqueadero y registrarse con un identificador.
+ */
+public abstract class Vehiculo {
 
-    protected String placa;
-    protected String tipo;
+    private final String tipo;
 
-    public Vehiculo(String placa, String tipo) {
-        this.placa = placa;
+    protected Vehiculo(String tipo) {
         this.tipo = tipo;
     }
 
-    public String getPlaca() {
-        return placa;
-    }
+    /**
+     * Identificador con el que se registra y busca el vehículo: su placa
+     * o su código de ficha, según el tipo.
+     * <p>
+     * Debe ser único entre los vehículos activos, porque la búsqueda de salida
+     * se hace por identificador sin conocer el tipo.
+     *
+     * @return identificador del vehículo
+     */
+    public abstract String getIdentificador();
 
-    public String getTipo() {
+    public final String getTipo() {
         return tipo;
     }
 }
