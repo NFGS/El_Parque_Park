@@ -7,6 +7,7 @@ import parqueadero.caja.Caja;
 import parqueadero.impresion.ImpresoraConsola;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Bicicleta;
+import parqueadero.modelo.Camioneta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteEstandar;
@@ -36,9 +37,11 @@ public class Main {
         Bicicleta bicicletaLuis = new Bicicleta("B-07");
         Carro carroMarta = new Carro("DEF456");
         Carro carroJorge = new Carro("GHI789");
+        Camioneta camionetaJorge = new Camioneta("JKL321");
 
-        // Un representante de cada tipo soportado: el reporte solo usa su tipo y su etiqueta.
-        List<Vehiculo> catalogoTipos = List.of(carroAna, motoLuis, bicicletaLuis);
+        // Un representante de cada tipo soportado. El reporte solo usa su tipo y su etiqueta,
+        // y muestra los tipos en el orden de esta lista: los tipos nuevos van al final.
+        List<Vehiculo> catalogoTipos = List.of(carroAna, motoLuis, bicicletaLuis, camionetaJorge);
 
         Efectivo efectivo = new Efectivo();
         Tarjeta tarjeta = new Tarjeta();
