@@ -1,7 +1,6 @@
 package parqueadero.impresion;
 
-import java.util.Locale;
-
+import parqueadero.formato.FormatoMoneda;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 
@@ -32,7 +31,7 @@ public class ImpresoraConsola implements ImpresoraTiquetes {
         if (registro.cliente instanceof ClienteMensualidad) {
             System.out.println("Valor:    Mensualidad");
         } else {
-            System.out.println("Valor:    " + String.format(Locale.ROOT, "$%,.0f", registro.valor).replace(',', '.'));
+            System.out.println("Valor:    " + FormatoMoneda.pesos(registro.valor));
         }
         System.out.println("Pago:     " + registro.medioPago);
         if (referencia != null && !referencia.isEmpty()) {
