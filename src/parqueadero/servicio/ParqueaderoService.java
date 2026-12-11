@@ -12,18 +12,20 @@ import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
+import parqueadero.notificacion.Notificador;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.pago.MedioPago;
 import parqueadero.pago.ResultadoPago;
 import parqueadero.promocion.Promociones;
 import parqueadero.reporte.ReporteMensual;
 import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.repositorio.RepositorioRegistros;
 import parqueadero.tiempo.CalculadoraPermanencia;
 
 public class ParqueaderoService {
 
-    private RepositorioMemoria repositorio = new RepositorioMemoria();
-    private NotificadorCorreo notificador = new NotificadorCorreo();
+    private RepositorioRegistros repositorio = new RepositorioMemoria();
+    private Notificador notificador = new NotificadorCorreo();
     private Promociones promociones = new Promociones(notificador);
     private ImpresoraTiquetes impresora = new ImpresoraConsola();
     private ReporteMensual reporte = new ReporteMensual();
@@ -117,6 +119,9 @@ public class ParqueaderoService {
         registro.valor = pago.valor();
         registro.medioPago = medioCatalogo.getCodigo();
         registro.activo = false;
+        // Guardar de nuevo persiste la salida en cualquier implementación.
+        // En memoria no cambia nada: el repositorio ya contiene ese mismo objeto.
+        repositorio.guardar(registro);
 
         impresora.imprimirSalida(registro, horas, pago.referencia());
 

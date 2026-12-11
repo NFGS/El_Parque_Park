@@ -3,7 +3,7 @@ package parqueadero.promocion;
 import java.util.List;
 
 import parqueadero.modelo.Registro;
-import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.notificacion.Notificador;
 
 /**
  * Envía la promoción por cada registro cuyo cliente tenga correo registrado.
@@ -14,9 +14,9 @@ public class Promociones {
 
     private static final String ASUNTO = "Promocion";
 
-    private final NotificadorCorreo notificador;
+    private final Notificador notificador;
 
-    public Promociones(NotificadorCorreo notificador) {
+    public Promociones(Notificador notificador) {
         this.notificador = notificador;
     }
 
