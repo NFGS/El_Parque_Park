@@ -82,6 +82,9 @@ public class Main {
         taquillero.registrarSalida("DEF456", LocalDateTime.of(2026, 11, 27, 17, 0), efectivo);
         taquillero.registrarSalida("ZZZ000", LocalDateTime.of(2026, 11, 27, 17, 5), efectivo);
 
+        taquillero.registrarEntrada(camionetaJorge, jorge, LocalDateTime.of(2026, 11, 27, 13, 0));
+        taquillero.registrarSalida("JKL321", LocalDateTime.of(2026, 11, 27, 15, 30), daviplata);
+
         administrador.cerrarCaja();
         administrador.generarReporteMensual();
         administrador.enviarCorreoPromocional("Este fin de semana la primera hora es gratis.");
