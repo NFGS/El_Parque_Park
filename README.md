@@ -46,18 +46,21 @@ java -cp out parqueadero.app.Main
 
 ## Verificar la salida
 
-`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara la salida con un archivo de referencia.
+`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara su salida con una salida de referencia. Escribe `out/` y `salida-actual.txt`, que `.gitignore` excluye.
 
-Sin argumentos, compara con `salida-esperada.txt`, que es la salida de referencia del escenario
-base. Con el escenario actual esa comparación falla; ver «Limitaciones conocidas».
-
-Para el escenario actual se indica el argumento `salida-esperada-extension.txt`:
+Sin argumentos, compara con `salida-esperada-extension.txt`, la salida de referencia del escenario completo (base, camioneta y Daviplata):
 
 ```bash
-./scripts/verificar.sh salida-esperada-extension.txt
+./scripts/verificar.sh
 ```
 
-Si coincide, el script muestra `OK: la salida coincide con <archivo>`. Si no, muestra las diferencias de `diff` y termina con error.
+Para comparar con otra salida de referencia, pásala como argumento con su ruta relativa a la raíz del repositorio. `salida-esperada.txt` es la salida del escenario base, sin la camioneta ni Daviplata. Con el escenario completo, esa comparación termina con código 1:
+
+```bash
+./scripts/verificar.sh salida-esperada.txt
+```
+
+Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no existe, termina con código 2.
 
 ## Escenario
 
@@ -323,7 +326,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
-- **`verificar.sh` sin argumentos falla con el escenario actual.** Sin argumentos compara con `salida-esperada.txt`, pero la salida actual incluye la camioneta, así que termina con error. Hay que pasar `salida-esperada-extension.txt`. Pendiente: cambiar el valor por defecto del script.
 - **No hay pruebas unitarias ni de integración versionadas.** La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
@@ -365,7 +367,7 @@ diff salida-esperada-extension.txt salida-actual.txt
 
 Resultado observado: `diff` sin salida y código 0.
 
-**Bloque 3. El script compara con el oráculo de la extensión.**
+**Bloque 3. El script con la salida de referencia de la extensión como argumento explícito.**
 
 ```bash
 ./scripts/verificar.sh salida-esperada-extension.txt
@@ -373,15 +375,15 @@ Resultado observado: `diff` sin salida y código 0.
 
 Resultado observado: `OK: la salida coincide con salida-esperada-extension.txt` y código 0.
 
-**Bloque 4. El script sin argumentos.**
+**Bloque 4. El script sin argumentos usa la misma salida de referencia.**
 
 ```bash
 ./scripts/verificar.sh
 ```
 
-Resultado observado: código 1. `diff -u` muestra como añadidas las líneas de JKL321, la línea `Daviplata:` y la línea `Camionetas:`, y cambian los totales. Ver «Limitaciones conocidas».
+Resultado observado: `OK: la salida coincide con salida-esperada-extension.txt` y código 0.
 
-**Bloque 5. La versión 4555519 produce la línea base.**
+**Bloque 5. La versión 4555519 produce la salida del escenario base.**
 
 ```bash
 D="$(mktemp -d)"
@@ -425,7 +427,7 @@ Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye e
 
 ### Checklist de verificación
 
-- [x] La línea base coincide con `salida-esperada.txt` en la versión 4555519 (bloque 5).
+- [x] El escenario base coincide con `salida-esperada.txt` en la versión 4555519 (bloque 5).
 - [x] Ninguna clase lanza `UnsupportedOperationException` (bloque 8).
 - [x] Ninguna clase decide cómo tratar un vehículo o un cliente con `instanceof` (bloque 8).
 - [x] Ninguna clase crea con `new` las dependencias que necesita; solo `Main` las crea (bloque 9).
@@ -435,5 +437,5 @@ Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye e
 
 - **Cupo de la camioneta.** El escenario tiene una sola camioneta, así que el rechazo por cupo no aparece en la salida de referencia. Una comprobación con código de prueba fuera del repositorio intentó registrar una segunda camioneta mientras la primera estaba activa. El servicio la rechazó con el mensaje `No hay cupo para CAMIONETA (MNO654)`. Cuando la primera salió, la segunda entró.
 - **Segunda referencia de Daviplata.** El escenario tiene un solo cobro con Daviplata, así que `DAVIPLATA-2002` no aparece en la salida.
-- **Casos de «Limitaciones conocidas».** Ninguno de esos casos ocurre en el escenario. La excepción es el argumento por defecto de `verificar.sh`, que el bloque 4 muestra.
+- **Casos de «Limitaciones conocidas».** Ninguno ocurre en el escenario.
 - **Pruebas unitarias o de integración.** No hay versionadas. La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.

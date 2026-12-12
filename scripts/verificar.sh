@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ORACULO="${1:-salida-esperada.txt}"
+ORACULO="${1:-salida-esperada-extension.txt}"
 rm -rf out
 mkdir -p out
 javac --release 21 -d out $(find src -name "*.java")
