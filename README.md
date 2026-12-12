@@ -1,6 +1,6 @@
 # El Parque Park
 
-Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de carros, motos y bicicletas, calcula el valor a pagar, recibe pagos en efectivo, con tarjeta y por Nequi, imprime los tiquetes, notifica a los clientes por correo, cierra la caja y genera el reporte mensual.
+Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de carros, motos, bicicletas y camionetas, calcula el valor a pagar por hora o fracción, recibe pagos en efectivo, con tarjeta, por Nequi y por Daviplata, imprime los tiquetes, notifica a los clientes por correo, cierra la caja, genera el reporte mensual y envía promociones.
 
 El objetivo del repositorio es refactorizar el sistema aplicando los principios SOLID, sin frameworks ni librerías externas.
 
@@ -16,15 +16,24 @@ El objetivo del repositorio es refactorizar el sistema aplicando los principios 
 .
 ├── src/
 │   └── parqueadero/
-│       ├── app/            # Punto de entrada y escenario
-│       ├── modelo/         # Clientes, vehículos y registros
-│       ├── notificacion/   # Notificación por correo
-│       ├── repositorio/    # Almacenamiento en memoria
-│       ├── roles/          # Taquillero y administrador
-│       └── servicio/       # Lógica del parqueadero
+│       ├── app/                    # Punto de entrada y escenario (Main)
+│       ├── caja/                   # Acumulación de cobros y cierre de caja
+│       ├── formato/                # Formato de valores en pesos
+│       ├── impresion/              # Tiquetes de entrada y de salida
+│       ├── modelo/                 # Vehículos, clientes y registros
+│       ├── notificacion/           # Avisos a los clientes por correo
+│       ├── pago/                   # Medios de pago y catálogo de medios
+│       ├── promocion/              # Envío de promociones
+│       ├── reporte/                # Reporte mensual
+│       ├── repositorio/            # Almacenamiento de registros en memoria
+│       ├── roles/                  # Taquillero, administrador y sus operaciones
+│       ├── servicio/               # Coordinación de entradas y salidas
+│       └── tiempo/                 # Horas cobrables por permanencia
 ├── scripts/
-│   └── verificar.sh        # Compila, ejecuta y compara la salida
-├── salida-esperada.txt     # Salida de referencia del escenario base
+│   └── verificar.sh                # Compila, ejecuta Main y compara la salida
+├── salida-esperada.txt             # Salida de referencia del escenario base
+├── salida-esperada-extension.txt   # Salida de referencia con la extensión
+├── .gitignore                      # Exclusiones de Git
 └── README.md
 ```
 
@@ -37,29 +46,47 @@ java -cp out parqueadero.app.Main
 
 ## Verificar la salida
 
-`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara la salida con el archivo de referencia:
+`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara la salida con un archivo de referencia.
+
+Sin argumentos, compara con `salida-esperada.txt`, que es la salida de referencia del escenario
+base. Con el escenario actual esa comparación falla; ver «Limitaciones conocidas».
+
+Para el escenario actual se indica el argumento `salida-esperada-extension.txt`:
 
 ```bash
-./scripts/verificar.sh
+./scripts/verificar.sh salida-esperada-extension.txt
 ```
 
-Por defecto compara con `salida-esperada.txt`. También se puede indicar otro archivo:
-
-```bash
-./scripts/verificar.sh salida-esperada.txt
-```
-
-Si la salida coincide, el script termina con:
-
-```text
-OK: la salida coincide con salida-esperada.txt
-```
-
-Si hay diferencias, `diff` muestra las líneas que no coinciden y el script termina con error.
+Si coincide, el script muestra `OK: la salida coincide con <archivo>`. Si no, muestra las diferencias de `diff` y termina con error.
 
 ## Escenario
 
-La clase `Main` registra el escenario del parqueadero: entradas, salidas, cierre de caja, reporte mensual y envío de promociones. El orden de los clientes, vehículos, horas y medios de pago se conserva para poder comparar la salida con la referencia.
+`Main` ejecuta un escenario fijo. El escenario base tiene estos hechos.
+El orden de la lista no es el de ejecución: `Main` registra todas las entradas antes de la primera
+salida:
+
+- Ana Gomez, cliente estándar con correo, entra en el carro ABC123 a las 08:00 y sale a las 10:20 en efectivo: 3 h, $12.000.
+- Luis Rios, cliente estudiante sin correo, entra en la moto XYZ98F a las 08:15 y sale a las 09:00 con Nequi: 1 h, $1.800, referencia `NEQUI-1001`. Con la bicicleta B-07 entra a las 08:30 y sale a las 12:00 con tarjeta: 4 h, $1.854.
+- Marta Lopez, cliente con mensualidad y correo, entra en el carro DEF456 a las 09:00 y sale a las 17:00 en efectivo. En el tiquete de salida, el valor es la palabra `Mensualidad`.
+- Jorge Perez intenta entrar en el carro GHI789 a las 09:10 y no hay cupo para carros.
+- Se pide la salida del vehículo ZZZ000, que no está en el parqueadero.
+
+Reglas de cobro: tarifa por hora o fracción de $4.000 para carros, $2.000 para motos, $500
+para bicicletas y $5.000 para camionetas; cupos de 2 carros, 3 motos, 5 bicicletas y 1
+camioneta; descuento de 10 % para estudiantes; recargo de 3 % con tarjeta; Nequi y Daviplata
+no tienen recargo; la mensualidad no paga por evento.
+
+Después vienen el cierre de caja, el reporte mensual y la promoción por correo para Ana y Marta.
+
+La extensión agrega la camioneta JKL321 de Jorge Perez. Entra a las 13:00 y sale a las 15:30
+pagando con Daviplata: 3 h × $5.000 = $15.000, con referencia `DAVIPLATA-2001`. Su entrada y su
+salida van después de las salidas del escenario base y antes del cierre de caja.
+
+El escenario base se mantuvo igual durante toda la refactorización: cada cambio produjo
+exactamente la salida de `salida-esperada.txt`. `salida-esperada-extension.txt` agrega a esa
+salida los tiquetes de la camioneta, la línea `Daviplata:` en el cierre, la línea `Camionetas:`
+en el reporte y los totales nuevos. El total del cierre y los ingresos del reporte pasan de
+$15.654 a $30.654.
 
 ## Análisis de violaciones SOLID
 
@@ -68,7 +95,7 @@ La tabla se elaboró sobre el código base, antes de aplicar la refactorización
 | Principio | Clase y método | Problema identificado | Cambio futuro que se vuelve difícil |
 |---|---|---|---|
 | **SRP — Responsabilidad única** | `ParqueaderoService` (`registrarEntrada`, `registrarSalida`, `cerrarCaja`, `generarReporteMensual`, `enviarCorreoPromocional`) | Una sola clase calcula permanencia y tarifas, aplica descuentos, procesa medios de pago, imprime tiquetes, notifica por correo, acumula la caja, genera el reporte y envía promociones. Además crea el repositorio y el notificador. | Cambiar el formato del tiquete, el canal de notificación, la persistencia o una tarifa obliga a modificar la misma clase y arriesga romper otros flujos; las pruebas de una responsabilidad arrastran las demás. |
-| **OCP — Abierto/cerrado** | `ParqueaderoService.registrarEntrada` y `ParqueaderoService.registrarSalida` | Los cupos se deciden con un `switch` sobre `vehiculo.getTipo()` y las tarifas con `if/else` sobre `registro.tipo`. Agregar un tipo de vehículo obliga a editar los condicionales existentes. | Agregar la camioneta exige tocar entrada, salida y reporte; si se olvida una rama, el vehículo se registra con tarifa cero o sin cupo, y la salida deja de coincidir. |
+| **OCP — Abierto/cerrado** | `ParqueaderoService.registrarEntrada` y `ParqueaderoService.registrarSalida` | Los cupos se deciden con un `switch` sobre `vehiculo.getTipo()` y las tarifas con `if/else` sobre `registro.tipo`. Agregar un tipo de vehículo obliga a editar los condicionales existentes. | Agregar la camioneta exige tocar entrada, salida y reporte; si se olvida una rama de la tarifa, el vehículo se registra con valor cero, y si se olvida una rama del cupo, el vehículo se rechaza como tipo no soportado. |
 | **OCP — Abierto/cerrado** | `ParqueaderoService.registrarSalida` y `ParqueaderoService.cerrarCaja` | El medio de pago se resuelve con un `switch` sobre `medioPago`; los totales de caja son campos fijos (`totalEfectivo`, `totalTarjeta`, `totalNequi`) y el cierre imprime solo esos tres. | Agregar Daviplata obliga a crear otro campo, otra rama del `switch`, otra línea del cierre y otra validación; el código existente se modifica en varios puntos y es fácil dejar el total inconsistente. |
 | **OCP — Abierto/cerrado** | `ParqueaderoService.registrarSalida` (`isEstudiante` e `instanceof ClienteMensualidad`) | Las reglas de cobro por tipo de cliente están en condicionales del servicio: el descuento de estudiante y la exención de mensualidad. | Agregar una categoría de cliente (convenio, empleado, cortesía) obliga a modificar el cobro y la impresión del tiquete; la regla de cada cliente queda dispersa y es fácil cobrar de más o de menos. |
 | **LSP — Sustitución de Liskov** | `Bicicleta.getPlaca` | `Bicicleta` hereda de `Vehiculo`, pero `getPlaca()` lanza `UnsupportedOperationException` porque una bicicleta no tiene placa. `registrarEntrada` necesita un `instanceof Bicicleta` para usar `getCodigoFicha()`. | Cualquier cliente que reciba un `Vehiculo` no puede confiar en `getPlaca()`; agregar otro vehículo sin placa multiplica los `instanceof` y cambiar el contrato de identificación rompe a las subclases. |
@@ -76,4 +103,220 @@ La tabla se elaboró sobre el código base, antes de aplicar la refactorización
 | **ISP — Segregación de interfaces** | `OperacionesParqueadero`, `Taquillero` y `Administrador` | La interfaz agrupa entrada, salida, caja, reporte y notificación. `Taquillero` se ve obligado a implementar `cerrarCaja` (lanza excepción), `generarReporteMensual` y `enviarCorreoPromocional` (vacíos); `Administrador` implementa `registrarEntrada` y `registrarSalida` con excepciones. | Agregar una operación a la interfaz obliga a todos los roles a implementarla aunque no la usen; separar taquillero y administrador, o crear un auditor, exige modificar clases que no tienen relación con la nueva capacidad. |
 | **DIP — Inversión de dependencias** | `ParqueaderoService` (atributos `repositorio` y `notificador`) | El servicio crea sus dependencias con `new RepositorioMemoria()` y `new NotificadorCorreo()` y depende de esas clases concretas; no hay interfaces para repositorio ni notificador, y la impresión está dentro del servicio. | Cambiar a persistencia en base de datos, a otro canal de notificación o a otra forma de imprimir obliga a modificar el servicio; no se pueden sustituir fakes en pruebas y el ensamblaje queda repartido entre `Main` y el servicio. |
 
-Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades, decide por tipo con condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los contratos que heredan. La refactorización corrige estos puntos sin cambiar el escenario ni la salida.
+Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades, decide por tipo con
+condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los
+contratos que heredan. La refactorización corrige estos puntos y
+conserva la salida del escenario base. Dos comportamientos cambian en casos que el escenario no
+usa (ver «Comportamiento frente al código base»).
+
+## Proceso de refactorización por principio
+
+La refactorización avanzó por principio, en este orden: responsabilidad única, segregación de
+interfaces, sustitución de Liskov, abierto/cerrado e inversión de dependencias. El orden de los
+principios tiene una razón: LSP va antes de OCP porque los contratos de vehículos y clientes son
+la base del polimorfismo, y DIP va al final porque el ensamblaje en `Main` necesita que las piezas
+existan. Después de cada cambio se compiló, se ejecutó y se comparó la salida del escenario base
+con `salida-esperada.txt`. Si la salida cambiaba, no se seguía con el cambio siguiente. Desde la
+extensión, la salida de referencia es `salida-esperada-extension.txt`, porque el escenario incluye
+la camioneta.
+
+#### Responsabilidad única (SRP)
+
+**Problema.** En el código base, `ParqueaderoService` calculaba tarifas y permanencia, aplicaba descuentos, cobraba, imprimía los tiquetes, acumulaba la caja, generaba el reporte y enviaba promociones. Además creaba su repositorio y su notificador.
+
+**Cambios.**
+
+- `ImpresoraTiquetes` (interfaz) e `ImpresoraConsola`: imprimen los tiquetes de entrada y de salida.
+- `Caja`: acumula los cobros por medio de pago e imprime el cierre.
+- `ReporteMensual`: cuenta los registros por tipo e imprime el reporte.
+- `Promociones`: envía la promoción a los clientes con correo.
+- `CalculadoraPermanencia`: calcula las horas cobrables, redondeadas hacia arriba.
+- `FormatoMoneda`: da formato en pesos a los valores de tiquetes, caja y reporte.
+
+**Resultado.** El servicio coordina las entradas y las salidas, y delega en su clase la impresión,
+la caja, el reporte, las promociones y el cálculo de horas. Todavía valida el medio de pago,
+calcula el valor a cobrar y expone los métodos de cierre, reporte y promociones, que delegan.
+
+#### Segregación de interfaces (ISP)
+
+**Problema.** Antes de aplicar este principio, `OperacionesParqueadero` reunía entrada, salida,
+caja, reporte y notificación. `Taquillero` lanzaba una excepción en `cerrarCaja()` y dejaba
+vacíos `generarReporteMensual()` y `enviarCorreoPromocional()`. `Administrador` lanzaba
+excepciones en `registrarEntrada()` y `registrarSalida()`.
+
+**Cambios.**
+
+- `OperacionesEntrada`, `OperacionesSalida`, `OperacionesCaja`, `OperacionesReporte` y `OperacionesNotificacion`: una interfaz por capacidad.
+- `Taquillero` implementa entrada y salida.
+- `Administrador` implementa caja, reporte y notificación.
+- Se eliminó `OperacionesParqueadero`.
+
+**Resultado.** Ningún rol lanza excepciones ni tiene métodos vacíos. Se comprobó con `grep`
+sobre `src` y con la salida del escenario base.
+
+#### Sustitución de Liskov (LSP)
+
+**Problema.** Antes de aplicar este principio, `Bicicleta` heredaba `getPlaca()`, que lanzaba una
+excepción porque una bicicleta no tiene placa. `ClienteMensualidad.pagar()` también lanzaba una
+excepción. El servicio y la impresora usaban `instanceof` para tratar esos casos aparte.
+
+**Cambios.**
+
+- `Vehiculo` es abstracta y declara `getIdentificador()`. Carros y motos devuelven la placa. La
+  camioneta, que se agregó después, también devuelve la placa. Las bicicletas devuelven su
+  código de ficha.
+- `Cliente` es abstracta. Declara `calcularValor()` y `esMensualidad()`, y define `pagar()` común y `final`.
+- `ClienteEstandar`, `ClienteEstudiante` (descuento del 10 %) y `ClienteMensualidad` (valor de $0 por evento) implementan sus reglas.
+
+**Resultado.** Ninguna subclase lanza excepciones para decir que no aplica. No quedan `instanceof` en el servicio ni en la impresora. Se comprobó con `grep` sobre `src`.
+
+#### Abierto/cerrado (OCP)
+
+**Problema.** Antes de aplicar este principio, las tarifas, los cupos y las etiquetas del
+reporte se decidían con condicionales por tipo de vehículo. El medio de pago se elegía con un
+`switch` sobre texto, y la caja tenía un campo fijo para cada medio.
+
+**Cambios.**
+
+- `Vehiculo` expone la tarifa por hora, el cupo máximo y la etiqueta del reporte. Cada tipo define sus valores.
+- `Registro` guarda la tarifa pactada al ingreso.
+- `ParqueaderoService` recibe el catálogo de tipos por constructor.
+- `ReporteMensual` recorre ese catálogo.
+- `MedioPago` (interfaz) con `Efectivo`, `Tarjeta` y `Nequi`. Cada uno devuelve un
+  `ResultadoPago`. `Daviplata` se agregó después, en la extensión, con la misma interfaz.
+- `CatalogoMedios` valida que los códigos no se repitan y define el orden del cierre.
+- `Caja` acumula los cobros por código de medio.
+
+**Resultado.** La camioneta y Daviplata se agregaron con una clase nueva para cada uno y su
+registro en `Main`. En la extensión, el servicio, la caja, el reporte y la impresora no cambiaron.
+Se comprobó con `git diff`: entre el ensamblaje en `Main` y el final de la extensión, solo
+cambiaron `Main`, las dos clases nuevas y el archivo de salida esperada de la extensión.
+
+#### Inversión de dependencias (DIP)
+
+**Problema.** Antes de aplicar este principio, `ParqueaderoService` creaba con `new` su
+repositorio, su notificador, sus promociones, su impresora, su reporte y su caja. Salvo la
+impresora, cuyo tipo ya era una interfaz, sus campos tenían tipos concretos.
+
+**Cambios.**
+
+- Se introducen las interfaces `RepositorioRegistros` y `Notificador`.
+- `ParqueaderoService` y `Promociones` declaran sus dependencias con esas interfaces y las reciben por constructor.
+- `Main` crea todas las implementaciones y las pasa al servicio ya construidas.
+- El constructor del servicio rechaza con `NullPointerException` las dependencias `null`.
+
+**Resultado.** El repositorio y el notificador se pueden sustituir por dobles de prueba. Esa
+comprobación usó un repositorio y un notificador de prueba escritos fuera del proyecto. El
+servicio no cambió. El ensamblaje queda en un solo lugar, `Main`.
+
+## Estructura final y decisiones de diseño
+
+- **`Main` ensambla el sistema.** Es el único lugar donde se crean las implementaciones de repositorio, notificador, impresora, medios de pago, caja, promociones y reporte. El servicio solo recibe objetos ya construidos, así que cambiar una implementación no obliga a tocarlo.
+- **Las interfaces están donde hay o se espera más de una implementación.** `RepositorioRegistros`
+  (memoria hoy, persistencia después), `Notificador` (correo hoy, otro canal después),
+  `ImpresoraTiquetes` (consola hoy) y `MedioPago` (cuatro medios). `Caja`, `ReporteMensual`,
+  `Promociones` y `CatalogoMedios` son clases concretas porque tienen una sola implementación.
+- **Los tipos de vehículo se registran con un representante por tipo.** `Main` pasa a
+  `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define
+  qué tipos se aceptan, y el reporte muestra los tipos en ese orden. Un tipo nuevo exige su
+  clase y una entrada en esta lista.
+- **Los medios de pago se registran en `CatalogoMedios`.** Su orden define el orden de las líneas del cierre, así que el cierre no depende del orden interno de un mapa.
+- **Cada medio genera su propia referencia.** `Nequi` empieza en `NEQUI-1001` y `Daviplata`
+  en `DAVIPLATA-2001`. El contador vive en la instancia del medio. Cada código aparece una
+  sola vez en el catálogo. Si el servicio y la caja usan ese mismo catálogo, cada referencia
+  sale de un único contador y no se repite.
+- **Los registros se guardan por identidad de objeto.** `RepositorioMemoria` compara los registros por identidad, no por contenido. Así `guardar` agrega un registro nuevo o conserva los cambios de uno ya guardado, sin duplicarlo. `listar()` devuelve una copia de la lista. Un `equals` futuro en `Registro` no alteraría el almacén.
+- **`Notificador.enviar` debe ser un aviso de mejor esfuerzo: un fallo de envío no debe
+  deshacer el cobro.** El servicio lo llama después de cobrar y guardar la salida. Hoy no
+  captura la excepción de la implementación: sale hacia quien llamó (ver «Limitaciones
+  conocidas»).
+- **Las clases concretas de vehículo y de cliente no son `final`.** Ninguna está declarada
+  así, y el código no impide extenderlas. Es una decisión pendiente.
+- **Sin frameworks.** El proyecto se compila con `javac --release 21` y usa solo la biblioteca estándar de Java. El script de verificación usa Bash.
+- **El servicio recibe ocho dependencias por constructor.** Es el costo de armar todo en `Main`
+  sin contenedor de inyección. El servicio sigue coordinando todas las operaciones, y
+  `Taquillero` y `Administrador` dependen de su clase concreta. Dividirlo por rol queda como
+  trabajo posterior.
+
+## Comportamiento frente al código base
+
+Estos casos no aparecen en el escenario base. Cada punto dice qué hace el código y por qué.
+
+- **El reporte mensual omite cada tipo de vehículo sin registros, también carros, motos y
+  bicicletas.** Es un cambio de comportamiento respecto del código base, que imprimía siempre
+  `Carros`, `Motos` y `Bicicletas`. Si el reporte imprimiera todos los tipos del catálogo, la
+  línea `Camionetas: 0` cambiaría la salida base. En el escenario base los tres tipos tienen
+  registros, así que su salida no cambia. El reporte cuenta todos los registros guardados,
+  activos e inactivos, y no filtra por mes; el código base tampoco filtraba.
+- **El cierre de caja solo muestra los medios con cobros.** El código base mostraba siempre `Efectivo`, `Tarjeta` y `Nequi`. Así `Daviplata` no aparece en la salida base, que no tiene cobros con ese medio.
+- **Un cobro de $0 también hace aparecer el medio en el cierre.** Una mensualidad cobra $0 por
+  evento. La caja registra el medio desde su primer cobro, aunque el valor sea cero. Por eso el
+  cierre muestra, por ejemplo, `Efectivo: $0` si ese medio no tuvo otros cobros.
+- **Un medio que no está en el catálogo se rechaza.** El servicio imprime `Medio de pago no valido: <código>`, no cobra y el vehículo sigue activo. El código base hacía lo mismo, así que este caso no cambió.
+- **La línea `Daviplata:` desplaza el valor en una columna.** El rótulo `Daviplata:` ya llena las
+  10 columnas que el cierre reserva para el rótulo. El formato de la extensión
+  (`Daviplata: $15.000`) deja un espacio después, así que el valor queda una columna a la
+  derecha de los demás.
+
+## Limitaciones conocidas
+
+- **Una salida anterior a la entrada genera un cobro incorrecto.** `CalculadoraPermanencia` toma
+  el cociente de los minutos entre 60 y suma una hora si sobran minutos; con minutos negativos,
+  esa regla da resultados incorrectos. `ParqueaderoService` no valida el orden de las horas. Con
+  un carro, si la salida es 30 minutos antes de la entrada, cobra 1 hora ($4.000). Si es 60
+  minutos antes, cobra −1 hora. Con efectivo, Nequi o Daviplata, el tiquete imprime `$-4.000` y el
+  cierre resta $4.000; con tarjeta, el recargo de 3 % lo lleva a `$-4.120`. Con Nequi o Daviplata,
+  la salida consume una referencia. Ya existía en el código base. No está corregido. La corrección
+  propuesta es rechazar la salida antes de cobrar.
+- **Una placa activa puede registrarse otra vez.** El servicio no revisa si la placa ya está en el
+  parqueadero. Dos entradas de `ABC123`, a las 8:00 y a las 8:30, ocupan dos cupos, y un tercer
+  carro recibe `No hay cupo`. Si la salida es a las 15:00, cobra 7 horas desde las 8:00 ($28.000),
+  y el registro de las 8:30 sigue activo ocupando un cupo. Si después sale a las 16:00, cobra 8
+  horas desde las 8:30 ($32.000), aunque 6 horas y 30 minutos de ese tiempo ya se habían cobrado en
+  la primera salida. Ya existía en el código base. Pendiente: decidir la regla.
+- **Una placa puede estar activa en dos tipos distintos.** `RepositorioMemoria.buscarActivo`
+  devuelve el primer registro activo con esa placa, sin mirar el tipo. Con `CARRO ABC123` y
+  `CAMIONETA ABC123` activos, una salida cobra el carro y la camioneta queda activa ocupando su
+  cupo. Ya existía en el código base con un carro y una moto con la misma placa. Pendiente: la
+  misma decisión que para la placa repetida.
+- **Un cobro de $0 con Nequi o Daviplata genera referencia.** El código base hacía lo mismo con Nequi. Pendiente: decidir si debe generarla.
+- **Los valores se redondean solo al imprimir.** Una bicicleta con descuento de estudiante y
+  recargo de tarjeta por 1 hora vale $463,5. Dos de esas bicicletas imprimen `$464` cada una, así
+  que los tiquetes suman $928. El cierre suma sin redondear y muestra `$927`. Ya existía en el
+  código base. Opciones: redondear cada cobro antes de sumarlo ($928), o redondear solo el total
+  ($927, como hoy). Pendiente: elegir una regla.
+- **Las referencias, los registros y la caja viven en memoria.** Al reiniciar, `Nequi` vuelve a `NEQUI-1001`, `Daviplata` vuelve a `DAVIPLATA-2001` y los vehículos activos desaparecen. El código base tampoco persistía datos.
+- **Caja y servicio deben usar el mismo `CatalogoMedios`.** La caja compara solo el código
+  del medio. Si ese código no está en su catálogo, lanza `IllegalArgumentException` después de que
+  el medio generó su referencia; la referencia se consume y el vehículo sigue activo. Si el
+  catálogo de la caja tiene el mismo código con otra instancia, la caja no lo detecta: el cobro
+  sale del catálogo del servicio y el cierre imprime las etiquetas de la caja. Ningún constructor
+  comprueba esa coincidencia.
+- **El servicio depende de clases concretas.** `ParqueaderoService` usa directamente `Caja`,
+  `Promociones`, `ReporteMensual` y `CatalogoMedios`, que no tienen interfaz. `Caja`,
+  `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`, así que cambiar
+  un formato de salida exige tocar esas clases. Los roles `Taquillero` y `Administrador`
+  también dependen directamente de `ParqueaderoService`.
+- **El contrato de `Notificador` no se cumple.** Su Javadoc dice que la implementación absorbe los
+  fallos de envío, y ninguna lo hace: `NotificadorCorreo` solo imprime, y el servicio no captura
+  excepciones. Si una implementación lanza una excepción, esta sale de `registrarSalida`
+  hacia quien la llamó, después de cobrar y guardar la salida. En `Main` termina el programa.
+  Pendiente: decidir cómo reacciona el servicio y corregir el Javadoc.
+- **Un correo vacío se trata como correo válido.** Un cliente con correo `""` recibe el aviso de salida y las promociones en una dirección vacía. Ya existía en el código base. Pendiente: decidir cómo validar el correo.
+- **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
+  cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
+  y acceso por métodos.
+- **`verificar.sh` sin argumentos falla con el escenario actual.** Sin argumentos compara con `salida-esperada.txt`, pero la salida actual incluye la camioneta, así que termina con error. Hay que pasar `salida-esperada-extension.txt`. Pendiente: cambiar el valor por defecto del script.
+- **No hay pruebas automatizadas versionadas.** La verificación depende de comparar la salida con los archivos de referencia.
+- **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
+  envío a un cliente falla, los clientes siguientes no reciben la promoción.
+- **La entrada no valida la placa ni el cliente.** Una placa `null` hace que `buscarActivo` lance
+  `NullPointerException` al recorrer ese registro. Un cliente `null` deja el registro guardado y
+  activo, con un tiquete incompleto, porque la impresión falla después de guardar; la salida y la
+  promoción también fallan. Ya existía en el código base.
+- **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
+  por cliente. Ya existía en el código base.
+- **La identidad por objeto no sirve para una base de datos.** Una implementación persistente
+  necesitará un identificador en `Registro`.
+- **No es seguro con varios hilos.** Ninguna clase tiene sincronización; dos entradas simultáneas
+  podrían superar el cupo.
