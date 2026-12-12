@@ -1,6 +1,6 @@
 # El Parque Park
 
-Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de carros, motos, bicicletas y camionetas, calcula el valor a pagar por hora o fracción, recibe pagos en efectivo, con tarjeta, por Nequi y por Daviplata, imprime los tiquetes, notifica a los clientes por correo, cierra la caja, genera el reporte mensual y envía promociones.
+Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de carros, motos, bicicletas y camionetas, calcula el valor a pagar por hora o fracción, recibe pagos en efectivo, con tarjeta, por Nequi y por Daviplata, imprime los tiquetes, avisa a los clientes por correo (hoy el envío se simula en consola), cierra la caja, genera el reporte mensual y envía promociones.
 
 El objetivo del repositorio es refactorizar el sistema aplicando los principios SOLID, sin frameworks ni librerías externas.
 
@@ -105,8 +105,7 @@ La tabla se elaboró sobre el código base, antes de aplicar la refactorización
 
 Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades, decide por tipo con
 condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los
-contratos que heredan. La refactorización corrige estos puntos y
-conserva la salida del escenario base. Dos comportamientos cambian en casos que el escenario no
+contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia. Dos comportamientos cambian en casos que el escenario no
 usa (ver «Comportamiento frente al código base»).
 
 ## Proceso de refactorización por principio
@@ -151,8 +150,7 @@ excepciones en `registrarEntrada()` y `registrarSalida()`.
 - `Administrador` implementa caja, reporte y notificación.
 - Se eliminó `OperacionesParqueadero`.
 
-**Resultado.** Ningún rol lanza excepciones ni tiene métodos vacíos. Se comprobó con `grep`
-sobre `src` y con la salida del escenario base.
+**Resultado.** Ningún rol lanza `UnsupportedOperationException` ni tiene métodos con cuerpo vacío. Se comprobó con el bloque 8 de «Verificación final» y con la salida del escenario base. Las clases de `roles/` solo delegan en el servicio.
 
 #### Sustitución de Liskov (LSP)
 
@@ -189,8 +187,7 @@ reporte se decidían con condicionales por tipo de vehículo. El medio de pago s
 
 **Resultado.** La camioneta y Daviplata se agregaron con una clase nueva para cada uno y su
 registro en `Main`. En la extensión, el servicio, la caja, el reporte y la impresora no cambiaron.
-Se comprobó con `git diff`: entre el ensamblaje en `Main` y el final de la extensión, solo
-cambiaron `Main`, las dos clases nuevas y el archivo de salida esperada de la extensión.
+Se comprobó con `git diff`: desde el ensamblaje en `Main`, en `src` solo cambiaron `Main.java` y las dos clases nuevas.
 
 #### Inversión de dependencias (DIP)
 
@@ -205,21 +202,40 @@ impresora, cuyo tipo ya era una interfaz, sus campos tenían tipos concretos.
 - `Main` crea todas las implementaciones y las pasa al servicio ya construidas.
 - El constructor del servicio rechaza con `NullPointerException` las dependencias `null`.
 
-**Resultado.** El repositorio y el notificador se pueden sustituir por dobles de prueba. Esa
-comprobación usó un repositorio y un notificador de prueba escritos fuera del proyecto. El
-servicio no cambió. El ensamblaje queda en un solo lugar, `Main`.
+**Resultado.** Al sustituir el repositorio o el notificador por dobles de prueba, el servicio no cambia. Esa comprobación usó dobles escritos fuera del proyecto. El ensamblaje queda en un solo lugar, `Main`.
+
+## Extensión: camioneta y Daviplata
+
+La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia `ParqueaderoService`, `Caja`, `ReporteMensual` ni `ImpresoraConsola`. Cada pieza necesita una clase nueva y su registro en `Main`.
+
+### Camioneta
+
+- La clase `Camioneta` está en el paquete `modelo`. Se identifica por placa, cobra $5.000 por hora o fracción y tiene un cupo máximo de 1.
+- Su etiqueta en el reporte es `Camionetas`. El reporte la muestra después de las bicicletas, porque `Main` la agrega al final del catálogo de tipos.
+- En el escenario, la camioneta JKL321 de Jorge Perez entra a las 13:00 y sale a las 15:30. Son 3 h, así que el cobro es $15.000.
+
+### Daviplata
+
+- La clase `Daviplata` está en el paquete `pago`. No tiene recargo. Su referencia es `DAVIPLATA-` seguida de un consecutivo, y la primera es `DAVIPLATA-2001`.
+- Su línea en el cierre es `Daviplata:`. `Main` lo registra después de Nequi, así que el cierre muestra Efectivo, Tarjeta, Nequi y Daviplata, en ese orden.
+- Tiene su propio contador, con la misma lógica que el de Nequi. Esa lógica no se extrajo a una clase compartida, porque con dos medios no compensa. Se extraerá cuando haya un tercer medio con referencia.
+
+### Cambios en el código existente
+
+- `ParqueaderoService`, `Caja`, `ReporteMensual` e `ImpresoraConsola` no cambiaron. Desde la versión donde `Main` ensambla las dependencias, la diferencia del código fuente se limita a `Main.java` y a las dos clases nuevas. La sección «Verificación final» muestra cómo comprobarlo.
+- En `Main` se agregan la camioneta al catálogo de tipos, Daviplata al catálogo de medios y las dos llamadas del escenario (entrada y salida de JKL321). Esas llamadas van después de la última salida base y antes del cierre de caja.
+
+### Salida de la extensión
+
+- `salida-esperada-extension.txt` es la salida de referencia de la extensión. Respecto de `salida-esperada.txt`, agrega los tiquetes de JKL321 y la línea `Daviplata: $15.000`. Cambia el total del cierre y los ingresos del reporte de $15.654 a $30.654, y agrega la línea `Camionetas: 1`.
+- Se construyó editando una copia de `salida-esperada.txt`, no copiando la salida del programa. Después, la salida del programa se comparó con ese archivo, sin diferencias.
 
 ## Estructura final y decisiones de diseño
 
 - **`Main` ensambla el sistema.** Es el único lugar donde se crean las implementaciones de repositorio, notificador, impresora, medios de pago, caja, promociones y reporte. El servicio solo recibe objetos ya construidos, así que cambiar una implementación no obliga a tocarlo.
-- **Las interfaces están donde hay o se espera más de una implementación.** `RepositorioRegistros`
-  (memoria hoy, persistencia después), `Notificador` (correo hoy, otro canal después),
-  `ImpresoraTiquetes` (consola hoy) y `MedioPago` (cuatro medios). `Caja`, `ReporteMensual`,
-  `Promociones` y `CatalogoMedios` son clases concretas porque tienen una sola implementación.
+- **Las interfaces de dependencias externas están donde hay, o se prevé, más de una implementación.** `RepositorioRegistros` (memoria hoy, persistencia después), `Notificador` (correo hoy, otro canal después) y `MedioPago` (cuatro medios). `ImpresoraTiquetes` tiene hoy una implementación; se mantiene como interfaz para sustituir la impresión sin tocar el servicio. Las interfaces `Operaciones*` separan capacidades según ISP, aunque cada una tenga un solo implementador. `Caja`, `ReporteMensual`, `Promociones` y `CatalogoMedios` son clases concretas porque tienen una sola implementación.
 - **Los tipos de vehículo se registran con un representante por tipo.** `Main` pasa a
-  `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define
-  qué tipos se aceptan, y el reporte muestra los tipos en ese orden. Un tipo nuevo exige su
-  clase y una entrada en esta lista.
+  `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define qué tipos se aceptan, el orden del reporte y la etiqueta de cada línea. El cupo y la tarifa salen del vehículo que llega a la entrada, no del representante de la lista. Un tipo nuevo exige su clase y una entrada en esta lista.
 - **Los medios de pago se registran en `CatalogoMedios`.** Su orden define el orden de las líneas del cierre, así que el cierre no depende del orden interno de un mapa.
 - **Cada medio genera su propia referencia.** `Nequi` empieza en `NEQUI-1001` y `Daviplata`
   en `DAVIPLATA-2001`. El contador vive en la instancia del medio. Cada código aparece una
@@ -248,7 +264,7 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   línea `Camionetas: 0` cambiaría la salida base. En el escenario base los tres tipos tienen
   registros, así que su salida no cambia. El reporte cuenta todos los registros guardados,
   activos e inactivos, y no filtra por mes; el código base tampoco filtraba.
-- **El cierre de caja solo muestra los medios con cobros.** El código base mostraba siempre `Efectivo`, `Tarjeta` y `Nequi`. Así `Daviplata` no aparece en la salida base, que no tiene cobros con ese medio.
+- **El cierre de caja solo muestra los medios con cobros.** El código base mostraba siempre `Efectivo`, `Tarjeta` y `Nequi`. En la salida base los tres tienen cobros, así que su salida no cambia. `Daviplata` aparece solo cuando tiene cobros.
 - **Un cobro de $0 también hace aparecer el medio en el cierre.** Una mensualidad cobra $0 por
   evento. La caja registra el medio desde su primer cobro, aunque el valor sea cero. Por eso el
   cierre muestra, por ejemplo, `Efectivo: $0` si ese medio no tuvo otros cobros.
@@ -292,6 +308,7 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   catálogo de la caja tiene el mismo código con otra instancia, la caja no lo detecta: el cobro
   sale del catálogo del servicio y el cierre imprime las etiquetas de la caja. Ningún constructor
   comprueba esa coincidencia.
+- **El cupo y la tarifa salen del vehículo que llega a la entrada.** La lista de tipos define qué se acepta, el orden del reporte y la etiqueta de cada línea. Con un vehículo cuyo cupo o tarifa no coincide con su representante de la lista, el servicio usa los del vehículo que llega. Decisión pendiente: leer esos valores de la lista.
 - **El servicio depende de clases concretas.** `ParqueaderoService` usa directamente `Caja`,
   `Promociones`, `ReporteMensual` y `CatalogoMedios`, que no tienen interfaz. `Caja`,
   `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`, así que cambiar
@@ -307,7 +324,7 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
 - **`verificar.sh` sin argumentos falla con el escenario actual.** Sin argumentos compara con `salida-esperada.txt`, pero la salida actual incluye la camioneta, así que termina con error. Hay que pasar `salida-esperada-extension.txt`. Pendiente: cambiar el valor por defecto del script.
-- **No hay pruebas automatizadas versionadas.** La verificación depende de comparar la salida con los archivos de referencia.
+- **No hay pruebas unitarias ni de integración versionadas.** La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
 - **La entrada no valida la placa ni el cliente.** Una placa `null` hace que `buscarActivo` lance
@@ -320,3 +337,103 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   necesitará un identificador en `Registro`.
 - **No es seguro con varios hilos.** Ninguna clase tiene sincronización; dos entradas simultáneas
   podrían superar el cupo.
+
+## Verificación final
+
+Esta sección reúne las comprobaciones que muestran que el sistema cumple el escenario y los criterios de la refactorización. Cada bloque de comandos se copia tal cual desde la raíz del repositorio, salvo el bloque 5, que trabaja en un directorio temporal. Los resultados son los observados al escribir este documento.
+
+Los bloques 1 a 4 escriben en `out/` y en `salida-actual.txt`, que `.gitignore` excluye. Los bloques 8 y 9 no escriben nada.
+
+Los bloques 5 a 7 necesitan el historial de Git, porque usan la versión `4555519`, la que ensambla las dependencias en `Main`. Para encontrarla, ejecuta `git log --oneline --grep="ensamblar las dependencias"`; el identificador aparece al inicio de la línea.
+
+### Comandos y resultados
+
+**Bloque 1. Compilación sin errores ni advertencias.**
+
+```bash
+javac --release 21 -Xlint:all -Werror -d out $(find src -name "*.java")
+```
+
+Resultado observado: sin salida y código de salida 0.
+
+**Bloque 2. La salida del escenario completo coincide con la extensión.** Requiere el bloque 1.
+
+```bash
+java -cp out parqueadero.app.Main > salida-actual.txt
+diff salida-esperada-extension.txt salida-actual.txt
+```
+
+Resultado observado: `diff` sin salida y código 0.
+
+**Bloque 3. El script compara con el oráculo de la extensión.**
+
+```bash
+./scripts/verificar.sh salida-esperada-extension.txt
+```
+
+Resultado observado: `OK: la salida coincide con salida-esperada-extension.txt` y código 0.
+
+**Bloque 4. El script sin argumentos.**
+
+```bash
+./scripts/verificar.sh
+```
+
+Resultado observado: código 1. `diff -u` muestra como añadidas las líneas de JKL321, la línea `Daviplata:` y la línea `Camionetas:`, y cambian los totales. Ver «Limitaciones conocidas».
+
+**Bloque 5. La versión 4555519 produce la línea base.**
+
+```bash
+D="$(mktemp -d)"
+git archive 4555519 | tar -x -C "$D"
+(cd "$D" && javac --release 21 -d out $(find src -name "*.java") && java -cp out parqueadero.app.Main > salida-actual.txt && cmp salida-esperada.txt salida-actual.txt)
+```
+
+Resultado observado: `cmp` sin salida y código 0.
+
+**Bloque 6. Archivos que cambiaron desde la versión 4555519.**
+
+```bash
+git diff --stat 4555519 HEAD -- src salida-esperada-extension.txt
+```
+
+Resultado observado: cuatro archivos. `salida-esperada-extension.txt` es nuevo; `src/parqueadero/app/Main.java` fue modificado; `src/parqueadero/modelo/Camioneta.java` y `src/parqueadero/pago/Daviplata.java` son nuevos. Suman 219 líneas añadidas y 3 eliminadas.
+
+**Bloque 7. El servicio, la caja, el reporte y la impresora no cambiaron desde la versión 4555519.**
+
+```bash
+git diff --stat 4555519 HEAD -- src/parqueadero/servicio src/parqueadero/caja src/parqueadero/reporte src/parqueadero/impresion
+```
+
+Resultado observado: sin salida.
+
+**Bloque 8. Ninguna clase lanza `UnsupportedOperationException` ni decide con `instanceof`.**
+
+```bash
+grep -rnE "UnsupportedOperationException|instanceof" src
+```
+
+Resultado observado: sin coincidencias y código 1. `grep` sale con código 1 cuando no encuentra nada.
+
+**Bloque 9. Las dependencias, los roles y los vehículos del escenario se crean solo en `Main`.**
+
+```bash
+grep -rlE "new (ParqueaderoService|Taquillero|Administrador|RepositorioMemoria|NotificadorCorreo|Promociones|ImpresoraConsola|ReporteMensual|Caja|CatalogoMedios|Efectivo|Tarjeta|Nequi|Daviplata|Carro|Moto|Bicicleta|Camioneta)\b" src
+```
+
+Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye entidades ni valores, como `Registro` o `ResultadoPago`, porque no son dependencias.
+
+### Checklist de verificación
+
+- [x] La línea base coincide con `salida-esperada.txt` en la versión 4555519 (bloque 5).
+- [x] Ninguna clase lanza `UnsupportedOperationException` (bloque 8).
+- [x] Ninguna clase decide cómo tratar un vehículo o un cliente con `instanceof` (bloque 8).
+- [x] Ninguna clase crea con `new` las dependencias que necesita; solo `Main` las crea (bloque 9).
+- [x] Con la extensión, el tiquete de salida de la camioneta muestra `Valor:    $15.000` y `Ref.:     DAVIPLATA-2001`. El cierre muestra `Daviplata: $15.000` y `Total:    $30.654`. El reporte muestra `Camionetas: 1` e `Ingresos:   $30.654`. Estas líneas están en `salida-esperada-extension.txt`, que el bloque 2 compara con la salida de `Main`.
+
+### Qué no cubre la verificación
+
+- **Cupo de la camioneta.** El escenario tiene una sola camioneta, así que el rechazo por cupo no aparece en la salida de referencia. Una comprobación con código de prueba fuera del repositorio intentó registrar una segunda camioneta mientras la primera estaba activa. El servicio la rechazó con el mensaje `No hay cupo para CAMIONETA (MNO654)`. Cuando la primera salió, la segunda entró.
+- **Segunda referencia de Daviplata.** El escenario tiene un solo cobro con Daviplata, así que `DAVIPLATA-2002` no aparece en la salida.
+- **Casos de «Limitaciones conocidas».** Ninguno de esos casos ocurre en el escenario. La excepción es el argumento por defecto de `verificar.sh`, que el bloque 4 muestra.
+- **Pruebas unitarias o de integración.** No hay versionadas. La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.
