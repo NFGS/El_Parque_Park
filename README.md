@@ -64,7 +64,7 @@ Para comparar con otra salida de referencia, pásala como argumento con su ruta 
 ./scripts/verificar.sh salida-esperada.txt
 ```
 
-Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no existe, termina con código 2.
+Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no existe o no es un archivo, como `--help`, termina con código 2 antes de compilar.
 
 ## Pruebas
 
@@ -516,6 +516,14 @@ Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye e
 ```
 
 Resultado observado: una línea `OK:` por cada caso que pasa, agrupadas por clase en el orden de los nombres de archivo, y al final `OK: todas las pruebas pasan`, con código de salida 0. Si un caso falla, el script se detiene con el `AssertionError` y no imprime la línea final.
+
+**Bloque 11. Una opción no se toma como salida de referencia.**
+
+```bash
+./scripts/verificar.sh --help
+```
+
+Resultado observado: código de salida 2 y el mensaje `error: no es un archivo: '--help' (la ruta se toma desde la raíz)`. El script no compila ni escribe nada, y no imprime `OK`.
 
 ### Checklist de verificación
 
