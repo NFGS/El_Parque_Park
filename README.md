@@ -84,6 +84,9 @@ Las pruebas cubren:
 - Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva entrada.
 - Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se
   rechaza y no ocupa cupo.
+- Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir
+  y en el tiquete. Un identificador nulo o en blanco, al entrar o al salir, se rechaza con
+  excepción y no guarda nada.
 - Entradas inválidas: un vehículo, un cliente o una hora nulos, y una placa nula o en blanco, se
   rechazan y no guardan nada. Una entrada válida sigue funcionando. Una placa en blanco se
   rechaza aunque el cupo esté lleno o el tipo no exista.
@@ -342,7 +345,8 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   10 columnas que el cierre reserva para el rótulo. El formato de la extensión
   (`Daviplata: $15.000`) deja un espacio después, así que el valor queda una columna a la
   derecha de los demás.
-- **Una placa activa, escrita igual, no se registra otra vez, ni con otro tipo.** El código base aceptaba una
+- **Una placa activa no se registra otra vez, ni con otro tipo ni con otra escritura.**
+  El código base aceptaba una
   segunda entrada de la misma placa: ocupaba otro cupo, y la salida cobraba desde el primer
   registro. Ahora la entrada se rechaza con el mensaje
   `El vehiculo <placa> ya esta en el parqueadero`, y no ocupa cupo ni se guarda. Una placa que
@@ -368,6 +372,13 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   tarjeta, de 1 hora, valían $463,5 cada una: cada tiquete imprimía $464, pero el cierre
   mostraba $927, el reporte $927 y el total del cliente 927. Ahora cada cobro queda en $464,
   y el medio peso sube. El cierre, el reporte y el total suman esos mismos cobros: $928.
+- **Las placas y los códigos de ficha no distinguen mayúsculas ni espacios.** El código base
+  trataba `abc123`, `ABC123` y `ABC 123` como identificadores distintos. Ahora la entrada y la
+  salida normalizan el identificador: se quitan los espacios en blanco Unicode, los caracteres
+  de control y los invisibles, y se pasa a mayúsculas. El tiquete, los avisos y el correo de
+  salida muestran la forma normalizada.
+- **En la placa, un espacio no separable (U+00A0) cuenta como espacio.** En el correo no se aplica
+  esa regla; ver «Limitaciones conocidas».
 
 ## Limitaciones conocidas
 
@@ -401,7 +412,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un tiquete rompe un caso aunque la regla de negocio no cambie.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
-- **La placa se compara tal como se escribe.** `ABC123`, `abc123` y `ABC123 ` (con un espacio al final) son placas distintas, así que la misma placa escrita de otra manera puede entrar dos veces. Pendiente: normalizar la placa al construir el vehículo.
 - **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
   por cliente. Ya existía en el código base.
 - **La identidad por objeto no sirve para una base de datos.** Una implementación persistente

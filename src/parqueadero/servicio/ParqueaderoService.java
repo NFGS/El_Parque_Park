@@ -71,11 +71,12 @@ public class ParqueaderoService {
 
     /**
      * Registra la entrada de un vehículo. Primero se comprueba que el vehículo, el cliente y la
-     * hora no sean null. Un identificador nulo o en blanco también se rechaza con excepción, antes
-     * de las comprobaciones de tipo, placa activa y cupo. Con datos inválidos se lanza la
-     * excepción aunque otro motivo (tipo fuera de catálogo, placa activa o cupo lleno) también
-     * rechazaría la entrada. Con datos válidos, un tipo fuera de catálogo, una placa activa o un
-     * cupo lleno imprimen el aviso y no guardan nada.
+     * hora no sean null. El identificador se normaliza antes de validarlo y guardarlo. Un
+     * identificador nulo o en blanco también se rechaza con excepción, antes de las comprobaciones
+     * de tipo, placa activa y cupo. Con datos inválidos se lanza la excepción aunque otro motivo
+     * (tipo fuera de catálogo, placa activa o cupo lleno) también rechazaría la entrada. Con datos
+     * válidos, un tipo fuera de catálogo, una placa activa o un cupo lleno imprimen el aviso y no
+     * guardan nada.
      *
      * @param vehiculo vehículo que entra
      * @param cliente  cliente que paga la permanencia
@@ -87,7 +88,7 @@ public class ParqueaderoService {
         Objects.requireNonNull(vehiculo, "El vehiculo es obligatorio");
         Objects.requireNonNull(cliente, "El cliente es obligatorio");
         Objects.requireNonNull(hora, "La hora de entrada es obligatoria");
-        String identificador = vehiculo.getIdentificador();
+        String identificador = Vehiculo.normalizarIdentificador(vehiculo.getIdentificador());
         if (identificador == null || identificador.isBlank()) {
             throw new IllegalArgumentException("El identificador del vehiculo es obligatorio");
         }
@@ -128,24 +129,31 @@ public class ParqueaderoService {
      * Registra la salida de un vehículo y cobra su permanencia. Si la hora de salida es anterior
      * a la de entrada, el servicio avisa antes de calcular, cobrar, consumir una referencia o
      * tocar la caja, y el vehículo sigue activo. Una salida igual a la entrada cobra 0 horas.
+     * El identificador se normaliza igual que en la entrada: se quitan los espacios y se pasa a
+     * mayúsculas.
      *
      * @param identificador placa o código de ficha del vehículo que sale
      * @param hora          momento de la salida
      * @param medioPago     medio de pago con el que se cobra la permanencia
      * @throws NullPointerException si la hora o el medio de pago son null
+     * @throws IllegalArgumentException si el identificador es null o está en blanco
      */
     public void registrarSalida(String identificador, LocalDateTime hora, MedioPago medioPago) {
         Objects.requireNonNull(hora, "La hora de salida es obligatoria");
         Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
-        Registro registro = repositorio.buscarActivo(identificador);
+        String clave = Vehiculo.normalizarIdentificador(identificador);
+        if (clave == null || clave.isBlank()) {
+            throw new IllegalArgumentException("El identificador del vehiculo es obligatorio");
+        }
+        Registro registro = repositorio.buscarActivo(clave);
         if (registro == null) {
-            System.out.println("No se encontro el vehiculo " + identificador);
+            System.out.println("No se encontro el vehiculo " + clave);
             System.out.println();
             return;
         }
 
         if (hora.isBefore(registro.horaEntrada)) {
-            System.out.println("La salida de " + identificador + " es anterior a su entrada");
+            System.out.println("La salida de " + clave + " es anterior a su entrada");
             System.out.println();
             return;
         }

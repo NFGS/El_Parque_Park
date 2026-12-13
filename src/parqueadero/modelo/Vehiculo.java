@@ -1,5 +1,7 @@
 package parqueadero.modelo;
 
+import java.util.Locale;
+
 /**
  * Vehículo que puede ingresar al parqueadero y registrarse con un identificador.
  */
@@ -12,11 +14,12 @@ public abstract class Vehiculo {
     }
 
     /**
-     * Identificador con el que se registra y busca el vehículo: su placa
-     * o su código de ficha, según el tipo.
+     * Identificador tal como se construyó el vehículo: su placa o su código de ficha, según el
+     * tipo. El servicio lo normaliza con {@link #normalizarIdentificador(String)} antes de
+     * registrarlo o buscarlo, así que la unicidad y la búsqueda aplican a esa forma normalizada.
      * <p>
-     * Debe ser único entre los vehículos activos, porque la búsqueda de salida
-     * se hace por identificador sin conocer el tipo.
+     * Su forma normalizada debe ser única entre los vehículos activos, porque la búsqueda de
+     * salida se hace por identificador sin conocer el tipo.
      *
      * @return identificador del vehículo
      */
@@ -51,5 +54,20 @@ public abstract class Vehiculo {
      */
     public final String getTipo() {
         return tipo;
+    }
+
+    /**
+     * Normaliza el identificador para compararlo: quita los espacios en blanco Unicode, los
+     * caracteres de control y los invisibles de formato, y pasa a mayúsculas. Si solo quedaban
+     * esos caracteres, devuelve cadena vacía; un valor null se devuelve como null.
+     *
+     * @param valor identificador tal como lo escribió quien lo registra o quien retira el vehículo
+     * @return identificador normalizado, o {@code null} si el valor es {@code null}
+     */
+    public static String normalizarIdentificador(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        return valor.replaceAll("[\\p{IsWhite_Space}\\p{Cc}\\p{Cf}]+", "").toUpperCase(Locale.ROOT);
     }
 }

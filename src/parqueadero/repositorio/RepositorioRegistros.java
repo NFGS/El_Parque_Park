@@ -13,7 +13,8 @@ public interface RepositorioRegistros {
     /**
      * Persiste un registro nuevo o modificado. Si ese mismo registro ya está guardado, no lo
      * duplica. Cada implementación decide cómo reconocerlo; en memoria es por identidad de
-     * objeto. No admite null.
+     * objeto. No admite null. El identificador debe venir normalizado con
+     * {@code Vehiculo.normalizarIdentificador}; el repositorio compara tal cual.
      *
      * @param registro registro de entrada, o registro con su salida ya registrada
      */
@@ -21,7 +22,8 @@ public interface RepositorioRegistros {
 
     /**
      * Busca el registro activo de un vehículo. Si hubiera más de uno, devuelve el primero
-     * guardado.
+     * guardado. El identificador debe venir normalizado con
+     * {@code Vehiculo.normalizarIdentificador}; el repositorio compara tal cual.
      *
      * @param identificador placa o código de ficha del vehículo
      * @return el registro activo, o {@code null} si el vehículo no está en el parqueadero
