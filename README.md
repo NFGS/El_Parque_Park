@@ -107,6 +107,8 @@ Las pruebas cubren:
 - Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y omite los tipos sin registros.
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo
   vacío o en blanco cuenta como ausencia de correo.
+- Correos: se recortan los espacios al inicio y al final; un formato inválido se rechaza al
+  crear el cliente.
 - Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y
   `lanza` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así
   que un monto no acepta otro que solo empieza igual.
@@ -377,8 +379,12 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   salida normalizan el identificador: se quitan los espacios en blanco Unicode, los caracteres
   de control y los invisibles, y se pasa a mayúsculas. El tiquete, los avisos y el correo de
   salida muestran la forma normalizada.
-- **En la placa, un espacio no separable (U+00A0) cuenta como espacio.** En el correo no se aplica
-  esa regla; ver «Limitaciones conocidas».
+- **Un espacio no separable (U+00A0) cuenta como espacio.** La placa lo quita donde esté. El
+  correo lo recorta solo al inicio y al final, y un correo con solo ese carácter no tiene correo.
+- **El correo se recorta y su formato se valida.** El código base guardaba cualquier texto como
+  correo, y los avisos se intentaban enviar a esa dirección. Ahora el correo se recorta de
+  espacios al inicio y al final. Un formato inválido, como `ana@`, se rechaza con
+  `IllegalArgumentException` al crear el cliente, y nada se registra con ese cliente.
 
 ## Limitaciones conocidas
 
@@ -401,9 +407,8 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   excepciones. Si una implementación lanza una excepción, esta sale de `registrarSalida`
   hacia quien la llamó, después de cobrar y guardar la salida. En `Main` termina el programa.
   Pendiente: decidir cómo reacciona el servicio y corregir el Javadoc.
-- **El formato del correo no se valida.** Un correo como `ana@` se acepta. Tampoco se recortan los
-  espacios alrededor de un correo válido, y un espacio no separable (U+00A0) no cuenta como
-  vacío. Pendiente: decidir si el registro del cliente debe validar y recortar el correo.
+- **Solo se revisa el formato del correo.** `ana@dominio.invalido` se acepta: no se consulta si
+  el dominio existe. El correo solo admite caracteres ASCII en su parte local y en el dominio.
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
