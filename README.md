@@ -227,7 +227,7 @@ reporte se decidían con condicionales por tipo de vehículo. El medio de pago s
 
 **Resultado.** La camioneta y Daviplata se agregaron con una clase nueva para cada uno y su
 registro en `Main`. En la extensión, el servicio, la caja, el reporte y la impresora no cambiaron.
-Se comprobó con `git diff`: desde el ensamblaje en `Main`, en `src` solo cambiaron `Main.java` y las dos clases nuevas.
+Se comprobó con `git diff` entre las versiones `4555519` y `c9bceba`: en `src` solo cambiaron `Main.java` y las dos clases nuevas.
 
 #### Inversión de dependencias (DIP)
 
@@ -262,7 +262,7 @@ La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia
 
 ### Cambios en el código existente
 
-- `ParqueaderoService`, `Caja`, `ReporteMensual` e `ImpresoraConsola` no cambiaron. Desde la versión donde `Main` ensambla las dependencias, la diferencia del código fuente se limita a `Main.java` y a las dos clases nuevas. La sección «Verificación final» muestra cómo comprobarlo.
+- Durante la extensión, `ParqueaderoService`, `Caja`, `ReporteMensual` e `ImpresoraConsola` no cambiaron. Entre la versión donde `Main` ensambla las dependencias y `c9bceba`, la diferencia del código fuente se limita a `Main.java` y a las dos clases nuevas. La sección «Verificación final» muestra cómo comprobarlo.
 - En `Main` se agregan la camioneta al catálogo de tipos, Daviplata al catálogo de medios y las dos llamadas del escenario (entrada y salida de JKL321). Esas llamadas van después de la última salida base y antes del cierre de caja.
 
 ### Salida de la extensión
@@ -377,7 +377,7 @@ Esta sección reúne las comprobaciones que muestran que el sistema cumple el es
 
 Escriben en `out/` los bloques 1, 3, 4 y 10. Escriben en `salida-actual.txt` los bloques 2, 3 y 4. Ambos están en `.gitignore`.
 
-Los bloques 5 a 7 necesitan el historial de Git, porque usan la versión `4555519`, la que ensambla las dependencias en `Main`. Para encontrarla, ejecuta `git log --oneline --grep="ensamblar las dependencias"`; el identificador aparece al inicio de la línea.
+Los bloques 5 a 7 necesitan el historial de Git, porque usan las versiones `4555519` (ensamblaje de las dependencias en `Main`) y `c9bceba` (última versión de la extensión). `git log --oneline` muestra cada identificador al inicio de la línea, junto a su mensaje.
 
 ### Comandos y resultados
 
@@ -424,18 +424,18 @@ git archive 4555519 | tar -x -C "$D"
 
 Resultado observado: `cmp` sin salida y código 0.
 
-**Bloque 6. Archivos que cambiaron desde la versión 4555519.**
+**Bloque 6. Archivos que cambiaron entre las versiones 4555519 y c9bceba.**
 
 ```bash
-git diff --stat 4555519 HEAD -- src salida-esperada-extension.txt
+git diff --stat 4555519 c9bceba -- src salida-esperada-extension.txt
 ```
 
 Resultado observado: cuatro archivos. `salida-esperada-extension.txt` es nuevo; `src/parqueadero/app/Main.java` fue modificado; `src/parqueadero/modelo/Camioneta.java` y `src/parqueadero/pago/Daviplata.java` son nuevos. Suman 219 líneas añadidas y 3 eliminadas.
 
-**Bloque 7. El servicio, la caja, el reporte y la impresora no cambiaron desde la versión 4555519.**
+**Bloque 7. El servicio, la caja, el reporte y la impresora no cambiaron entre las versiones 4555519 y c9bceba.**
 
 ```bash
-git diff --stat 4555519 HEAD -- src/parqueadero/servicio src/parqueadero/caja src/parqueadero/reporte src/parqueadero/impresion
+git diff --stat 4555519 c9bceba -- src/parqueadero/servicio src/parqueadero/caja src/parqueadero/reporte src/parqueadero/impresion
 ```
 
 Resultado observado: sin salida.
