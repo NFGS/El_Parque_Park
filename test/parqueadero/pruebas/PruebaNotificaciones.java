@@ -21,6 +21,12 @@ public final class PruebaNotificaciones {
         System.out.println("OK: la salida avisa solo a los clientes que tienen correo");
         promocionSoloAClientesConCorreo();
         System.out.println("OK: la promoción llega solo a los clientes que tienen correo");
+        correoVacioNoRecibeAvisoDeSalida();
+        System.out.println("OK: un correo vacío no recibe aviso de salida");
+        correoEnBlancoNoRecibePromocion();
+        System.out.println("OK: un correo en blanco no recibe promoción");
+        correoVacioSeTrataComoAusencia();
+        System.out.println("OK: un correo vacío o en blanco se trata como ausencia de correo");
     }
 
     private static void salidaAvisaSoloACuentasConCorreo() {
@@ -62,5 +68,47 @@ public final class PruebaNotificaciones {
                 "La promoción debe enviarse solo al cliente con correo");
         Afirmar.contieneLinea(enviados.get(0), "ana@correo.com | Promocion | Mensaje de prueba",
                 "La promoción debe ir dirigida al correo del cliente");
+    }
+
+    private static void correoVacioNoRecibeAvisoDeSalida() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente correoVacio = new ClienteEstandar("Ana Gomez", "");
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), correoVacio, MontajePrueba.hora(8, 0)));
+        Afirmar.verdadero(montaje.repositorio().buscarActivo("ABC123") != null,
+                "La entrada del cliente con correo vacío debe quedar registrada");
+
+        Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(10, 0), montaje.efectivo()));
+        Afirmar.verdadero(montaje.repositorio().buscarActivo("ABC123") == null,
+                "La salida del cliente con correo vacío debe cerrar el registro");
+        Afirmar.igual(0, montaje.notificador().enviados().size(),
+                "La salida de un cliente con correo vacío no debe generar aviso");
+    }
+
+    private static void correoEnBlancoNoRecibePromocion() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", "ana@correo.com");
+        Cliente correoEnBlanco = new ClienteEstandar("Luis Rios", "   ");
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(8, 0)));
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Moto("XYZ98F"), correoEnBlanco, MontajePrueba.hora(8, 0)));
+        Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "XYZ98F", MontajePrueba.hora(9, 0), montaje.efectivo()));
+        Afirmar.igual(2, montaje.repositorio().listar().size(),
+                "Los dos clientes deben tener registro antes de la promoción");
+
+        Afirmar.capturar(() -> montaje.administrador().enviarCorreoPromocional(
+                "Mensaje de prueba"));
+        Afirmar.igual(1, montaje.notificador().enviados().size(),
+                "La promoción debe enviarse solo al cliente con correo");
+    }
+
+    private static void correoVacioSeTrataComoAusencia() {
+        Afirmar.igual(null, new ClienteEstandar("Ana Gomez", "").getCorreo(),
+                "Un correo vacío debe tratarse como ausencia de correo");
+        Afirmar.igual(null, new ClienteEstandar("Ana Gomez", "   ").getCorreo(),
+                "Un correo en blanco debe tratarse como ausencia de correo");
     }
 }

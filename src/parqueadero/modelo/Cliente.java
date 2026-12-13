@@ -11,7 +11,7 @@ public abstract class Cliente {
 
     protected Cliente(String nombre, String correo) {
         this.nombre = nombre;
-        this.correo = correo;
+        this.correo = correo == null || correo.isBlank() ? null : correo;
     }
 
     /**
@@ -46,6 +46,12 @@ public abstract class Cliente {
         return nombre;
     }
 
+    /**
+     * Devuelve el correo del cliente, o {@code null} si no tiene correo. Un correo vacío o en
+     * blanco cuenta como ausencia de correo.
+     *
+     * @return correo del cliente, o {@code null} si no tiene correo
+     */
     public String getCorreo() {
         return correo;
     }

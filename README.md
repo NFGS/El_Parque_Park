@@ -100,7 +100,8 @@ Las pruebas cubren:
 - Cierre de caja: solo aparecen los medios con cobros. Después de un cierre, el siguiente no repite los cobros anteriores.
 - Extensión: la camioneta JKL321 aparece en el reporte como `Camionetas: 1`, y el cobro con Daviplata aparece en el cierre como `Daviplata: $15.000`.
 - Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y omite los tipos sin registros.
-- Avisos por correo: la salida y la promoción solo llegan a clientes con correo.
+- Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo
+  vacío o en blanco cuenta como ausencia de correo.
 - Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y
   `lanza` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así
   que un monto no acepta otro que solo empieza igual.
@@ -155,7 +156,7 @@ Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades,
 condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los
 contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva
 dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia.
-Cuatro comportamientos cambian en casos que el escenario no usa (ver «Comportamiento frente al
+Varios comportamientos cambian en casos que el escenario no usa (ver «Comportamiento frente al
 código base»).
 
 ## Proceso de refactorización por principio
@@ -354,6 +355,9 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   referencia. Daviplata no existe en el código base. Antes de este cambio, una salida anterior
   con Daviplata también consumía `DAVIPLATA-2001`. Ahora el servicio imprime
   `La salida de <identificador> es anterior a su entrada`, y el vehículo sigue activo.
+- **Un correo vacío o en blanco se trata como cliente sin correo.** El código base
+  enviaba el aviso de salida y las promociones a esa dirección, aunque estuviera vacía o solo
+  tuviera espacios. Ahora el cliente no recibe avisos.
 
 ## Limitaciones conocidas
 
@@ -381,7 +385,9 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   excepciones. Si una implementación lanza una excepción, esta sale de `registrarSalida`
   hacia quien la llamó, después de cobrar y guardar la salida. En `Main` termina el programa.
   Pendiente: decidir cómo reacciona el servicio y corregir el Javadoc.
-- **Un correo vacío se trata como correo válido.** Un cliente con correo `""` recibe el aviso de salida y las promociones en una dirección vacía. Ya existía en el código base. Pendiente: decidir cómo validar el correo.
+- **El formato del correo no se valida.** Un correo como `ana@` se acepta. Tampoco se recortan los
+  espacios alrededor de un correo válido, y un espacio no separable (U+00A0) no cuenta como
+  vacío. Pendiente: decidir si el registro del cliente debe validar y recortar el correo.
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
