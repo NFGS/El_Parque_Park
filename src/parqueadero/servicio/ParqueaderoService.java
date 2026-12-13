@@ -77,6 +77,12 @@ public class ParqueaderoService {
             return;
         }
 
+        if (repositorio.buscarActivo(identificador) != null) {
+            System.out.println("El vehiculo " + identificador + " ya esta en el parqueadero");
+            System.out.println();
+            return;
+        }
+
         int cupos = vehiculo.getCupoMaximo();
 
         if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {

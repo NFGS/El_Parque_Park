@@ -82,6 +82,8 @@ Las pruebas cubren:
 
 - Cupos de carro, moto, bicicleta y camioneta: el vehículo que excede el cupo recibe el aviso y no aumenta el número de registros guardados, y la camioneta entra cuando sale la anterior.
 - Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva entrada.
+- Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se
+  rechaza y no ocupa cupo.
 - Salida de un vehículo que no está en el parqueadero: avisa y no cobra.
 - Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
@@ -143,7 +145,7 @@ La tabla se elaboró sobre el código base, antes de aplicar la refactorización
 
 Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades, decide por tipo con
 condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los
-contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia. Dos comportamientos cambian en casos que el escenario no
+contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia. Tres comportamientos cambian en casos que el escenario no
 usa (ver «Comportamiento frente al código base»).
 
 ## Proceso de refactorización por principio
@@ -311,6 +313,11 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   10 columnas que el cierre reserva para el rótulo. El formato de la extensión
   (`Daviplata: $15.000`) deja un espacio después, así que el valor queda una columna a la
   derecha de los demás.
+- **Una placa activa, escrita igual, no se registra otra vez, ni con otro tipo.** El código base aceptaba una
+  segunda entrada de la misma placa: ocupaba otro cupo, y la salida cobraba desde el primer
+  registro. Ahora la entrada se rechaza con el mensaje
+  `El vehiculo <placa> ya esta en el parqueadero`, y no ocupa cupo ni se guarda. Una placa que
+  ya salió sí puede volver a entrar.
 
 ## Limitaciones conocidas
 
@@ -322,17 +329,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   cierre resta $4.000; con tarjeta, el recargo de 3 % lo lleva a `$-4.120`. Con Nequi o Daviplata,
   la salida consume una referencia. Ya existía en el código base. No está corregido. La corrección
   propuesta es rechazar la salida antes de cobrar.
-- **Una placa activa puede registrarse otra vez.** El servicio no revisa si la placa ya está en el
-  parqueadero. Dos entradas de `ABC123`, a las 8:00 y a las 8:30, ocupan dos cupos, y un tercer
-  carro recibe `No hay cupo`. Si la salida es a las 15:00, cobra 7 horas desde las 8:00 ($28.000),
-  y el registro de las 8:30 sigue activo ocupando un cupo. Si después sale a las 16:00, cobra 8
-  horas desde las 8:30 ($32.000), aunque 6 horas y 30 minutos de ese tiempo ya se habían cobrado en
-  la primera salida. Ya existía en el código base. Pendiente: decidir la regla.
-- **Una placa puede estar activa en dos tipos distintos.** `RepositorioMemoria.buscarActivo`
-  devuelve el primer registro activo con esa placa, sin mirar el tipo. Con `CARRO ABC123` y
-  `CAMIONETA ABC123` activos, una salida cobra el carro y la camioneta queda activa ocupando su
-  cupo. Ya existía en el código base con un carro y una moto con la misma placa. Pendiente: la
-  misma decisión que para la placa repetida.
 - **Un cobro de $0 con Nequi o Daviplata genera referencia.** El código base hacía lo mismo con Nequi. Pendiente: decidir si debe generarla.
 - **Los valores se redondean solo al imprimir.** Una bicicleta con descuento de estudiante y
   recargo de tarjeta por 1 hora vale $463,5. Dos de esas bicicletas imprimen `$464` cada una, así
@@ -366,10 +362,8 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un tiquete rompe un caso aunque la regla de negocio no cambie.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
-- **La entrada no valida la placa ni el cliente.** Una placa `null` hace que `buscarActivo` lance
-  `NullPointerException` al recorrer ese registro. Un cliente `null` deja el registro guardado y
-  activo, con un tiquete incompleto, porque la impresión falla después de guardar; la salida y la
-  promoción también fallan. Ya existía en el código base.
+- **La placa se compara tal como se escribe.** `ABC123`, `abc123` y `ABC123 ` (con un espacio al final) son placas distintas, así que la misma placa escrita de otra manera puede entrar dos veces. Pendiente: normalizar la placa al construir el vehículo.
+- **La entrada no valida la placa ni el cliente.** Una placa `null` queda guardada. Después, la búsqueda de placa activa (`buscarActivo`) lanza `NullPointerException` al recorrer ese registro, así que la siguiente entrada y cualquier salida fallan. Un cliente `null` deja el registro guardado y activo, con un tiquete incompleto, porque la impresión falla después de guardar; la salida y la promoción también fallan. Ya existía en el código base, salvo la falla de la siguiente entrada, que aparece con la regla de placa activa.
 - **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
   por cliente. Ya existía en el código base.
 - **La identidad por objeto no sirve para una base de datos.** Una implementación persistente
