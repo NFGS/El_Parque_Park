@@ -1,5 +1,7 @@
 package parqueadero.pruebas;
 
+import java.time.LocalDateTime;
+
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteEstandar;
@@ -10,7 +12,8 @@ import parqueadero.pruebas.MontajePrueba.Montaje;
 
 /**
  * Pruebas de las entradas y salidas fuera del caso normal: un reingreso cobra la nueva entrada,
- * una salida sin vehículo no cobra, y un tipo o un medio de pago no válidos se rechazan.
+ * una salida sin vehículo no cobra, un tipo o un medio de pago no válidos se rechazan, y una
+ * salida anterior a la entrada se rechaza antes de cobrar.
  */
 public final class PruebaSalidas {
 
@@ -27,6 +30,23 @@ public final class PruebaSalidas {
         medioNoValidoSeRechaza();
         System.out.println("OK: un medio de pago fuera del catálogo no cobra y el vehículo "
                 + "sigue activo");
+        salidaAnteriorALaEntradaSeRechazaAntesDeCobrar();
+        System.out.println("OK: una salida anterior a la entrada se rechaza antes de cobrar y "
+                + "el vehículo sigue activo");
+        salidaAnteriorNoConsumeReferencia();
+        System.out.println("OK: una salida anterior a la entrada no consume la referencia "
+                + "de Nequi");
+        salidaUnSegundoAntesDeLaEntradaSeRechaza();
+        System.out.println("OK: una salida un segundo antes de la entrada avisa, no imprime "
+                + "tiquete y el vehículo sigue activo");
+        salidaIgualALaEntradaCobraCero();
+        System.out.println("OK: una salida igual a la entrada cobra 0 horas y $0");
+        salidaAnteriorNoCobraNiAvisaAlCliente();
+        System.out.println("OK: una salida anterior a la entrada no suma al total del cliente "
+                + "ni avisa a su correo");
+        salidaAnteriorNoConsumeReferenciaDaviplata();
+        System.out.println("OK: una salida anterior a la entrada no consume la referencia "
+                + "de Daviplata");
     }
 
     private static void reingresoDeUnaPlacaCobraLaNuevaEntrada() {
@@ -134,5 +154,117 @@ public final class PruebaSalidas {
                 "El vehículo debe seguir activo cuando el medio de pago no es válido");
         Afirmar.contieneLinea(cierre, "Total:    $0",
                 "Un medio rechazado no debe generar cobros en el cierre");
+    }
+
+    private static void salidaAnteriorALaEntradaSeRechazaAntesDeCobrar() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(10, 0)));
+
+        String salida = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(9, 30), montaje.efectivo()));
+        String cierre = Afirmar.capturar(() -> montaje.administrador().cerrarCaja());
+
+        Afirmar.contieneLinea(salida, "La salida de ABC123 es anterior a su entrada",
+                "Una salida anterior a la entrada debe avisarlo");
+        Afirmar.noContiene(salida, "TIQUETE DE SALIDA",
+                "Una salida anterior a la entrada no debe imprimir tiquete");
+        Afirmar.verdadero(montaje.repositorio().buscarActivo("ABC123") != null,
+                "El vehículo debe seguir activo cuando la salida es anterior a la entrada");
+        Afirmar.contieneLinea(cierre, "Total:    $0",
+                "Una salida anterior a la entrada no debe generar cobros en el cierre");
+        Afirmar.noContiene(cierre, "Efectivo:",
+                "Una salida anterior a la entrada no registra cobros en efectivo: "
+                        + "el cierre no muestra la línea Efectivo");
+    }
+
+    private static void salidaAnteriorNoConsumeReferencia() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(10, 0)));
+
+        String rechazo = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(9, 0), montaje.nequi()));
+        String salida = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(11, 0), montaje.nequi()));
+
+        Afirmar.contieneLinea(rechazo, "La salida de ABC123 es anterior a su entrada",
+                "La salida anterior a la entrada debe rechazarse antes de cobrar con Nequi");
+        Afirmar.contieneLinea(salida, "Ref.:     NEQUI-1001",
+                "La primera salida válida con Nequi debe usar NEQUI-1001: la rechazada no "
+                        + "consume referencia");
+        Afirmar.contieneLinea(salida, "Valor:    $4.000",
+                "La salida de 1 hora con Nequi debe cobrar $4.000");
+    }
+
+    private static void salidaUnSegundoAntesDeLaEntradaSeRechaza() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, LocalDateTime.of(2026, 11, 27, 10, 0, 0)));
+
+        String salida = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", LocalDateTime.of(2026, 11, 27, 9, 59, 59), montaje.efectivo()));
+        String cierre = Afirmar.capturar(() -> montaje.administrador().cerrarCaja());
+
+        Afirmar.contieneLinea(salida, "La salida de ABC123 es anterior a su entrada",
+                "Una salida un segundo antes de la entrada debe avisarlo");
+        Afirmar.noContiene(salida, "TIQUETE DE SALIDA",
+                "Una salida un segundo antes de la entrada no debe imprimir tiquete");
+        Afirmar.verdadero(montaje.repositorio().buscarActivo("ABC123") != null,
+                "El vehículo debe seguir activo cuando la salida es un segundo antes de la "
+                        + "entrada");
+        Afirmar.noContiene(cierre, "Efectivo:",
+                "Una salida un segundo antes de la entrada no registra cobros en efectivo");
+    }
+
+    private static void salidaIgualALaEntradaCobraCero() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(10, 0)));
+
+        String salida = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(10, 0), montaje.efectivo()));
+
+        Afirmar.contieneLinea(salida, "Tiempo:   0 h",
+                "Una salida igual a la entrada debe cobrar 0 horas");
+        Afirmar.contieneLinea(salida, "Valor:    $0",
+                "Una salida igual a la entrada debe cobrar $0");
+    }
+
+    private static void salidaAnteriorNoCobraNiAvisaAlCliente() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", "ana@correo.com");
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(10, 0)));
+
+        Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(9, 30), montaje.efectivo()));
+
+        Afirmar.igual(0.0, ana.getTotalPagado(),
+                "Una salida anterior a la entrada no debe sumar cobros al total del cliente");
+        Afirmar.igual(0, montaje.notificador().enviados().size(),
+                "Una salida anterior a la entrada no debe enviar aviso al correo del cliente");
+    }
+
+    private static void salidaAnteriorNoConsumeReferenciaDaviplata() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(10, 0)));
+
+        String rechazo = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(9, 0), montaje.daviplata()));
+        String salida = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(11, 0), montaje.daviplata()));
+
+        Afirmar.contieneLinea(rechazo, "La salida de ABC123 es anterior a su entrada",
+                "La salida anterior a la entrada debe rechazarse antes de cobrar con Daviplata");
+        Afirmar.contieneLinea(salida, "Ref.:     DAVIPLATA-2001",
+                "La primera salida válida con Daviplata debe usar DAVIPLATA-2001: la rechazada "
+                        + "no consume referencia");
     }
 }

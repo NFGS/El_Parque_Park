@@ -124,10 +124,28 @@ public class ParqueaderoService {
         System.out.println();
     }
 
+    /**
+     * Registra la salida de un vehículo y cobra su permanencia. Si la hora de salida es anterior
+     * a la de entrada, el servicio avisa antes de calcular, cobrar, consumir una referencia o
+     * tocar la caja, y el vehículo sigue activo. Una salida igual a la entrada cobra 0 horas.
+     *
+     * @param identificador placa o código de ficha del vehículo que sale
+     * @param hora          momento de la salida
+     * @param medioPago     medio de pago con el que se cobra la permanencia
+     * @throws NullPointerException si la hora o el medio de pago son null
+     */
     public void registrarSalida(String identificador, LocalDateTime hora, MedioPago medioPago) {
+        Objects.requireNonNull(hora, "La hora de salida es obligatoria");
+        Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
         Registro registro = repositorio.buscarActivo(identificador);
         if (registro == null) {
             System.out.println("No se encontro el vehiculo " + identificador);
+            System.out.println();
+            return;
+        }
+
+        if (hora.isBefore(registro.horaEntrada)) {
+            System.out.println("La salida de " + identificador + " es anterior a su entrada");
             System.out.println();
             return;
         }
@@ -138,7 +156,6 @@ public class ParqueaderoService {
 
         double valor = registro.cliente.calcularValor(valorBase);
 
-        Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
         MedioPago medioCatalogo = catalogoMedios.buscarPorCodigo(medioPago.getCodigo());
         if (medioCatalogo == null) {
             System.out.println("Medio de pago no valido: " + medioPago.getCodigo());

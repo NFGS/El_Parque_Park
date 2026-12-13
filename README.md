@@ -88,6 +88,9 @@ Las pruebas cubren:
   rechazan y no guardan nada. Una entrada válida sigue funcionando. Una placa en blanco se
   rechaza aunque el cupo esté lleno o el tipo no exista.
 - Salida de un vehículo que no está en el parqueadero: avisa y no cobra.
+- Salida anterior a la entrada: se rechaza antes de cobrar, no consume referencia y el vehículo
+  sigue activo. También cubre un segundo antes, la salida igual a la entrada (cobra $0), el
+  cliente con correo y Daviplata. El cálculo de horas se prueba sin pasar por el servicio.
 - Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
 - Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
@@ -345,17 +348,15 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   tiquete. Con una placa nula, fallaba después, al buscar otro vehículo. Con un vehículo nulo
   fallaba antes de guardar. Ahora la excepción sale antes que cualquier aviso de tipo, de placa
   activa o de cupo.
+- **Una salida anterior a la entrada se rechaza antes de cobrar.** El código base cobraba una
+  hora cuando la salida era 30 minutos antes, y un valor negativo cuando era una hora antes. El
+  código base cerraba el registro con ese cobro negativo. Con Nequi, además consumía una
+  referencia. Daviplata no existe en el código base. Antes de este cambio, una salida anterior
+  con Daviplata también consumía `DAVIPLATA-2001`. Ahora el servicio imprime
+  `La salida de <identificador> es anterior a su entrada`, y el vehículo sigue activo.
 
 ## Limitaciones conocidas
 
-- **Una salida anterior a la entrada genera un cobro incorrecto.** `CalculadoraPermanencia` toma
-  el cociente de los minutos entre 60 y suma una hora si sobran minutos; con minutos negativos,
-  esa regla da resultados incorrectos. `ParqueaderoService` no valida el orden de las horas. Con
-  un carro, si la salida es 30 minutos antes de la entrada, cobra 1 hora ($4.000). Si es 60
-  minutos antes, cobra −1 hora. Con efectivo, Nequi o Daviplata, el tiquete imprime `$-4.000` y el
-  cierre resta $4.000; con tarjeta, el recargo de 3 % lo lleva a `$-4.120`. Con Nequi o Daviplata,
-  la salida consume una referencia. Ya existía en el código base. No está corregido. La corrección
-  propuesta es rechazar la salida antes de cobrar.
 - **Un cobro de $0 con Nequi o Daviplata genera referencia.** El código base hacía lo mismo con Nequi. Pendiente: decidir si debe generarla.
 - **Los valores se redondean solo al imprimir.** Una bicicleta con descuento de estudiante y
   recargo de tarjeta por 1 hora vale $463,5. Dos de esas bicicletas imprimen `$464` cada una, así
