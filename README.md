@@ -8,7 +8,7 @@ El objetivo del repositorio es refactorizar el sistema aplicando los principios 
 
 - JDK 21 o superior.
 - `javac` y `java` disponibles en el `PATH`.
-- Bash para ejecutar el script de verificación.
+- Bash para ejecutar los scripts de verificación y de pruebas.
 
 ## Estructura del proyecto
 
@@ -30,7 +30,11 @@ El objetivo del repositorio es refactorizar el sistema aplicando los principios 
 │       ├── servicio/               # Coordinación de entradas y salidas
 │       └── tiempo/                 # Horas cobrables por permanencia
 ├── scripts/
+│   ├── pruebas.sh                  # Compila src y test, y ejecuta las pruebas
 │   └── verificar.sh                # Compila, ejecuta Main y compara la salida
+├── test/
+│   └── parqueadero/
+│       └── pruebas/                # Pruebas planas, sin frameworks
 ├── salida-esperada.txt             # Salida de referencia del escenario base
 ├── salida-esperada-extension.txt   # Salida de referencia con la extensión
 ├── .gitignore                      # Exclusiones de Git
@@ -61,6 +65,37 @@ Para comparar con otra salida de referencia, pásala como argumento con su ruta 
 ```
 
 Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no existe, termina con código 2.
+
+## Pruebas
+
+Las pruebas están en `test/parqueadero/pruebas/`. Se ejecutan con:
+
+```bash
+./scripts/pruebas.sh
+```
+
+El script compila `src/` y `test/` con `javac --release 21 -Xlint:all -Werror` y ejecuta cada clase `Prueba*`. Si no hay ninguna clase `Prueba*`, o una clase no imprime ninguna línea `OK:`, el script termina con código 1. Las pruebas no usan frameworks. Cada clase tiene un `main`, cada caso es un método privado y estático, y los casos usan `Afirmar` para sus comprobaciones. `PruebaAfirmar` prueba las propias aserciones. Cuando un caso pasa, la clase imprime una línea `OK:` con la descripción del caso. Cuando una comprobación falla, el `AssertionError` sale sin capturar y el script termina con código distinto de cero.
+
+Cada caso de negocio arma su propio parqueadero con `MontajePrueba`, que usa las mismas clases que `Main`. Solo cambia el comportamiento del notificador: guarda los correos en memoria en lugar de imprimirlos. Como cada caso empieza con consecutivos y registros nuevos, el resultado no depende del orden de los casos.
+
+Las pruebas cubren:
+
+- Cupos de carro, moto, bicicleta y camioneta: el vehículo que excede el cupo recibe el aviso y no aumenta el número de registros guardados, y la camioneta entra cuando sale la anterior.
+- Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva entrada.
+- Salida de un vehículo que no está en el parqueadero: avisa y no cobra.
+- Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
+- Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
+- Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
+- Descuento de 10 % para estudiantes.
+- Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se cobran como 3 h, y 1 h 01 min como 2 h.
+- Mensualidad: el cliente no paga por evento, y el cierre de caja muestra `Efectivo: $0` cuando ese es el único cobro en efectivo.
+- Cierre de caja: solo aparecen los medios con cobros. Después de un cierre, el siguiente no repite los cobros anteriores.
+- Extensión: la camioneta JKL321 aparece en el reporte como `Camionetas: 1`, y el cobro con Daviplata aparece en el cierre como `Daviplata: $15.000`.
+- Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y omite los tipos sin registros.
+- Avisos por correo: la salida y la promoción solo llegan a clientes con correo.
+- Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene` y `noContieneLinea` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así que un monto no acepta otro que solo empieza igual.
+
+No cubren el formato completo de los tiquetes ni el texto completo del cierre de caja y del reporte mensual. Esas partes solo las compara `./scripts/verificar.sh` con la salida de referencia.
 
 ## Escenario
 
@@ -326,7 +361,9 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
-- **No hay pruebas unitarias ni de integración versionadas.** La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.
+- **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.
+- **El arnés repite el ensamblaje de `Main`.** `MontajePrueba` copia a mano las piezas que arma `Main`. Si `Main` cambia y las pruebas no, las pruebas siguen en verde; `verificar.sh` lo detecta si el cambio altera la salida del escenario. La solución de fondo es un método de ensamblaje que usen `Main` y las pruebas, y eso toca `src/`.
+- **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un tiquete rompe un caso aunque la regla de negocio no cambie.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
 - **La entrada no valida la placa ni el cliente.** Una placa `null` hace que `buscarActivo` lance
@@ -344,7 +381,7 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 
 Esta sección reúne las comprobaciones que muestran que el sistema cumple el escenario y los criterios de la refactorización. Cada bloque de comandos se copia tal cual desde la raíz del repositorio, salvo el bloque 5, que trabaja en un directorio temporal. Los resultados son los observados al escribir este documento.
 
-Los bloques 1 a 4 escriben en `out/` y en `salida-actual.txt`, que `.gitignore` excluye. Los bloques 8 y 9 no escriben nada.
+Escriben en `out/` los bloques 1, 3, 4 y 10. Escriben en `salida-actual.txt` los bloques 2, 3 y 4. Ambos están en `.gitignore`.
 
 Los bloques 5 a 7 necesitan el historial de Git, porque usan la versión `4555519`, la que ensambla las dependencias en `Main`. Para encontrarla, ejecuta `git log --oneline --grep="ensamblar las dependencias"`; el identificador aparece al inicio de la línea.
 
@@ -417,13 +454,21 @@ grep -rnE "UnsupportedOperationException|instanceof" src
 
 Resultado observado: sin coincidencias y código 1. `grep` sale con código 1 cuando no encuentra nada.
 
-**Bloque 9. Las dependencias, los roles y los vehículos del escenario se crean solo en `Main`.**
+**Bloque 9. En `src/`, solo `Main` crea las dependencias, los roles y los vehículos del escenario.**
 
 ```bash
 grep -rlE "new (ParqueaderoService|Taquillero|Administrador|RepositorioMemoria|NotificadorCorreo|Promociones|ImpresoraConsola|ReporteMensual|Caja|CatalogoMedios|Efectivo|Tarjeta|Nequi|Daviplata|Carro|Moto|Bicicleta|Camioneta)\b" src
 ```
 
-Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye entidades ni valores, como `Registro` o `ResultadoPago`, porque no son dependencias.
+Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye entidades ni valores, como `Registro` o `ResultadoPago`, porque no son dependencias. Las pruebas también crean sus dependencias en `MontajePrueba`, y eso se declara en «Limitaciones conocidas».
+
+**Bloque 10. Las pruebas pasan.**
+
+```bash
+./scripts/pruebas.sh
+```
+
+Resultado observado: una línea `OK:` por cada caso que pasa, agrupadas por clase en el orden de los nombres de archivo, y al final `OK: todas las pruebas pasan`, con código de salida 0. Si un caso falla, el script se detiene con el `AssertionError` y no imprime la línea final.
 
 ### Checklist de verificación
 
@@ -435,7 +480,7 @@ Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye e
 
 ### Qué no cubre la verificación
 
-- **Cupo de la camioneta.** El escenario tiene una sola camioneta, así que el rechazo por cupo no aparece en la salida de referencia. Una comprobación con código de prueba fuera del repositorio intentó registrar una segunda camioneta mientras la primera estaba activa. El servicio la rechazó con el mensaje `No hay cupo para CAMIONETA (MNO654)`. Cuando la primera salió, la segunda entró.
-- **Segunda referencia de Daviplata.** El escenario tiene un solo cobro con Daviplata, así que `DAVIPLATA-2002` no aparece en la salida.
 - **Casos de «Limitaciones conocidas».** Ninguno ocurre en el escenario.
-- **Pruebas unitarias o de integración.** No hay versionadas. La única comprobación automatizada compara la salida de `Main` con un archivo de referencia.
+- **Cobertura de las pruebas.** `scripts/pruebas.sh` cubre los casos de la sección «Pruebas».
+- **Casos definidos y no llamados.** El script ejecuta cada clase `Prueba*`, pero no comprueba que cada método esté llamado desde su `main`.
+- **Lo que queda sin prueba.** Las pruebas no comprueban el formato completo del cierre de caja, del reporte mensual ni del tiquete de entrada. Solo `./scripts/verificar.sh` compara esos formatos completos.
