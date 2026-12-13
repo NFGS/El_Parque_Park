@@ -84,6 +84,9 @@ Las pruebas cubren:
 - Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva entrada.
 - Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se
   rechaza y no ocupa cupo.
+- Entradas inválidas: un vehículo, un cliente o una hora nulos, y una placa nula o en blanco, se
+  rechazan y no guardan nada. Una entrada válida sigue funcionando. Una placa en blanco se
+  rechaza aunque el cupo esté lleno o el tipo no exista.
 - Salida de un vehículo que no está en el parqueadero: avisa y no cobra.
 - Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
@@ -95,7 +98,9 @@ Las pruebas cubren:
 - Extensión: la camioneta JKL321 aparece en el reporte como `Camionetas: 1`, y el cobro con Daviplata aparece en el cierre como `Daviplata: $15.000`.
 - Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y omite los tipos sin registros.
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo.
-- Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene` y `noContieneLinea` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así que un monto no acepta otro que solo empieza igual.
+- Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y
+  `lanza` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así
+  que un monto no acepta otro que solo empieza igual.
 
 No cubren el formato completo de los tiquetes ni el texto completo del cierre de caja y del reporte mensual. Esas partes solo las compara `./scripts/verificar.sh` con la salida de referencia.
 
@@ -145,8 +150,10 @@ La tabla se elaboró sobre el código base, antes de aplicar la refactorización
 
 Las violaciones se concentran en `ParqueaderoService`: reúne responsabilidades, decide por tipo con
 condicionales y crea sus dependencias. Las jerarquías de vehículos y clientes tampoco cumplen los
-contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia. Tres comportamientos cambian en casos que el escenario no
-usa (ver «Comportamiento frente al código base»).
+contratos que heredan. La refactorización corrige estos puntos, aunque el servicio conserva
+dependencias concretas (ver «Limitaciones conocidas»). La salida del escenario base no cambia.
+Cuatro comportamientos cambian en casos que el escenario no usa (ver «Comportamiento frente al
+código base»).
 
 ## Proceso de refactorización por principio
 
@@ -275,7 +282,12 @@ La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia
 - **`Main` ensambla el sistema.** Es el único lugar donde se crean las implementaciones de repositorio, notificador, impresora, medios de pago, caja, promociones y reporte. El servicio solo recibe objetos ya construidos, así que cambiar una implementación no obliga a tocarlo.
 - **Las interfaces de dependencias externas están donde hay, o se prevé, más de una implementación.** `RepositorioRegistros` (memoria hoy, persistencia después), `Notificador` (correo hoy, otro canal después) y `MedioPago` (cuatro medios). `ImpresoraTiquetes` tiene hoy una implementación; se mantiene como interfaz para sustituir la impresión sin tocar el servicio. Las interfaces `Operaciones*` separan capacidades según ISP, aunque cada una tenga un solo implementador. `Caja`, `ReporteMensual`, `Promociones` y `CatalogoMedios` son clases concretas porque tienen una sola implementación.
 - **Los tipos de vehículo se registran con un representante por tipo.** `Main` pasa a
-  `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define qué tipos se aceptan, el orden del reporte y la etiqueta de cada línea. El cupo y la tarifa salen del vehículo que llega a la entrada, no del representante de la lista. Un tipo nuevo exige su clase y una entrada en esta lista.
+  `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define qué
+  tipos se aceptan, el orden del reporte y la etiqueta de cada línea. El cupo y la tarifa salen
+  del vehículo que llega a la entrada, no del representante de la lista. Un tipo nuevo exige su
+  clase y una entrada en esta lista. En `Main`, los representantes son los vehículos del escenario
+  y conservan su identificador, pero el servicio no lo usa: solo toma el tipo y la etiqueta de
+  cada representante.
 - **Los medios de pago se registran en `CatalogoMedios`.** Su orden define el orden de las líneas del cierre, así que el cierre no depende del orden interno de un mapa.
 - **Cada medio genera su propia referencia.** `Nequi` empieza en `NEQUI-1001` y `Daviplata`
   en `DAVIPLATA-2001`. El contador vive en la instancia del medio. Cada código aparece una
@@ -286,13 +298,21 @@ La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia
   deshacer el cobro.** El servicio lo llama después de cobrar y guardar la salida. Hoy no
   captura la excepción de la implementación: sale hacia quien llamó (ver «Limitaciones
   conocidas»).
-- **Las clases concretas de vehículo y de cliente no son `final`.** Ninguna está declarada
-  así, y el código no impide extenderlas. Es una decisión pendiente.
+- **Las clases concretas de vehículo y de cliente no son `final`.** La familia es el punto de
+  extensión: una clase nueva por tipo o por categoría de cliente. `CalculadoraPermanencia`,
+  `FormatoMoneda` y `CatalogoMedios` sí son `final`, porque son utilidades o catálogos cerrados.
+  `Caja`, `ReporteMensual` y `Promociones` no están declaradas `final`; hacerlo sería un cambio de
+  `src` aparte.
 - **Sin frameworks.** El proyecto se compila con `javac --release 21` y usa solo la biblioteca estándar de Java. El script de verificación usa Bash.
 - **El servicio recibe ocho dependencias por constructor.** Es el costo de armar todo en `Main`
   sin contenedor de inyección. El servicio sigue coordinando todas las operaciones, y
   `Taquillero` y `Administrador` dependen de su clase concreta. Dividirlo por rol queda como
   trabajo posterior.
+- **Excepción o aviso.** `registrarEntrada` lanza una excepción solo cuando los datos son nulos
+  o están en blanco, porque esos datos no deberían llegar al servicio. Los rechazos de negocio
+  (tipo no soportado, placa activa, cupo lleno, medio de pago no válido y salida de un vehículo
+  ausente) imprimen un aviso y no cambian nada. Quien llame al servicio debe tratar la excepción;
+  hoy `Taquillero` y `Main` no la capturan.
 
 ## Comportamiento frente al código base
 
@@ -318,6 +338,13 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   registro. Ahora la entrada se rechaza con el mensaje
   `El vehiculo <placa> ya esta en el parqueadero`, y no ocupa cupo ni se guarda. Una placa que
   ya salió sí puede volver a entrar.
+- **Una entrada con datos inválidos se rechaza con una excepción, antes de guardar nada.** Son
+  inválidos un vehículo nulo, un cliente nulo, una hora nula, y una placa nula o en blanco. El
+  código base aceptaba una placa en blanco y la usaba sin error: esa regla es nueva, no una
+  corrección. Con un cliente o una hora nulos, guardaba el registro y fallaba al imprimir el
+  tiquete. Con una placa nula, fallaba después, al buscar otro vehículo. Con un vehículo nulo
+  fallaba antes de guardar. Ahora la excepción sale antes que cualquier aviso de tipo, de placa
+  activa o de cupo.
 
 ## Limitaciones conocidas
 
@@ -363,7 +390,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
 - **La placa se compara tal como se escribe.** `ABC123`, `abc123` y `ABC123 ` (con un espacio al final) son placas distintas, así que la misma placa escrita de otra manera puede entrar dos veces. Pendiente: normalizar la placa al construir el vehículo.
-- **La entrada no valida la placa ni el cliente.** Una placa `null` queda guardada. Después, la búsqueda de placa activa (`buscarActivo`) lanza `NullPointerException` al recorrer ese registro, así que la siguiente entrada y cualquier salida fallan. Un cliente `null` deja el registro guardado y activo, con un tiquete incompleto, porque la impresión falla después de guardar; la salida y la promoción también fallan. Ya existía en el código base, salvo la falla de la siguiente entrada, que aparece con la regla de placa activa.
 - **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
   por cliente. Ya existía en el código base.
 - **La identidad por objeto no sirve para una base de datos.** Una implementación persistente

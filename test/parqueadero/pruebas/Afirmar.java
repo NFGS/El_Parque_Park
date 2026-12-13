@@ -9,7 +9,8 @@ import java.util.Objects;
  * Aserciones y captura de la consola para las pruebas planas. Un fallo lanza
  * {@link AssertionError} con el texto del caso. {@code igual} añade lo esperado y lo obtenido;
  * {@code contiene} y {@code noContiene} añaden el texto impreso. {@code contieneLinea} y
- * {@code noContieneLinea} comparan líneas completas.
+ * {@code noContieneLinea} comparan líneas completas. {@code lanza} comprueba que una acción
+ * lance la excepción indicada.
  */
 final class Afirmar {
 
@@ -40,6 +41,31 @@ final class Afirmar {
         if (!condicion) {
             throw new AssertionError(mensaje);
         }
+    }
+
+    /**
+     * Comprueba que la acción lance una excepción del tipo indicado o de un subtipo. Si no lanza
+     * ninguna, o lanza otra, falla con el texto del caso y el tipo esperado. Si la lanza, devuelve
+     * la excepción capturada, para que el llamador pueda revisar su mensaje.
+     *
+     * @param tipo    clase de la excepción que debe lanzarse
+     * @param accion  acción que debe fallar con esa excepción
+     * @param mensaje descripción del caso que se verifica
+     * @return la excepción lanzada por la acción
+     */
+    static RuntimeException lanza(Class<? extends RuntimeException> tipo, Runnable accion,
+            String mensaje) {
+        try {
+            accion.run();
+        } catch (RuntimeException excepcion) {
+            if (tipo.isInstance(excepcion)) {
+                return excepcion;
+            }
+            throw new AssertionError(mensaje + ": se esperaba <" + tipo.getName()
+                    + "> pero se lanzó <" + excepcion.getClass().getName() + ">", excepcion);
+        }
+        throw new AssertionError(mensaje + ": se esperaba <" + tipo.getName()
+                + "> pero no se lanzó ninguna excepción");
     }
 
     /**

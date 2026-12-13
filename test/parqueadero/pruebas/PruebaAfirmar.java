@@ -24,6 +24,12 @@ public final class PruebaAfirmar {
         System.out.println("OK: contieneLinea no acepta un monto que solo empieza igual");
         noContieneLineaFallaSiLaLineaAparece();
         System.out.println("OK: noContieneLinea falla cuando la línea aparece en el texto");
+        lanzaFallaSiNoSeLanzaLaExcepcion();
+        System.out.println("OK: lanza falla cuando la acción no lanza la excepción esperada");
+        lanzaFallaSiLanzaOtraExcepcion();
+        System.out.println("OK: lanza falla cuando lanza otra excepción");
+        lanzaAceptaSubtipos();
+        System.out.println("OK: lanza acepta la excepción indicada y sus subtipos");
     }
 
     private static void igualNoFallaSiLosValoresSonIguales() {
@@ -82,5 +88,34 @@ public final class PruebaAfirmar {
             return;
         }
         throw new AssertionError("Afirmar.noContieneLinea debió fallar y no falló");
+    }
+
+    private static void lanzaFallaSiNoSeLanzaLaExcepcion() {
+        try {
+            Afirmar.lanza(IllegalArgumentException.class, () -> { }, "caso");
+        } catch (AssertionError fallo) {
+            return;
+        }
+        throw new AssertionError("Afirmar.lanza debió fallar y no falló");
+    }
+
+    private static void lanzaFallaSiLanzaOtraExcepcion() {
+        try {
+            Afirmar.lanza(IllegalArgumentException.class, () -> {
+                throw new NullPointerException();
+            }, "caso");
+        } catch (AssertionError fallo) {
+            return;
+        }
+        throw new AssertionError("Afirmar.lanza debió fallar con otra excepción y no falló");
+    }
+
+    private static void lanzaAceptaSubtipos() {
+        Afirmar.lanza(IllegalArgumentException.class, () -> {
+            throw new IllegalArgumentException();
+        }, "caso");
+        Afirmar.lanza(RuntimeException.class, () -> {
+            throw new IllegalArgumentException();
+        }, "caso");
     }
 }

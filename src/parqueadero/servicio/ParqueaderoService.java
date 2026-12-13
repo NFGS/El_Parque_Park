@@ -69,8 +69,28 @@ public class ParqueaderoService {
         this.caja = Objects.requireNonNull(caja, "La caja es obligatoria");
     }
 
+    /**
+     * Registra la entrada de un vehículo. Primero se comprueba que el vehículo, el cliente y la
+     * hora no sean null. Un identificador nulo o en blanco también se rechaza con excepción, antes
+     * de las comprobaciones de tipo, placa activa y cupo. Con datos inválidos se lanza la
+     * excepción aunque otro motivo (tipo fuera de catálogo, placa activa o cupo lleno) también
+     * rechazaría la entrada. Con datos válidos, un tipo fuera de catálogo, una placa activa o un
+     * cupo lleno imprimen el aviso y no guardan nada.
+     *
+     * @param vehiculo vehículo que entra
+     * @param cliente  cliente que paga la permanencia
+     * @param hora     momento de la entrada
+     * @throws NullPointerException     si el vehículo, el cliente o la hora son null
+     * @throws IllegalArgumentException si el identificador del vehículo es null o está en blanco
+     */
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
+        Objects.requireNonNull(vehiculo, "El vehiculo es obligatorio");
+        Objects.requireNonNull(cliente, "El cliente es obligatorio");
+        Objects.requireNonNull(hora, "La hora de entrada es obligatoria");
         String identificador = vehiculo.getIdentificador();
+        if (identificador == null || identificador.isBlank()) {
+            throw new IllegalArgumentException("El identificador del vehiculo es obligatorio");
+        }
 
         if (!esTipoSoportado(vehiculo.getTipo())) {
             System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
