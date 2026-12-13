@@ -35,7 +35,8 @@ public class Caja {
      * Suma un cobro al total de su medio de pago.
      *
      * @param medioPago medio con el que se cobró; debe pertenecer al catálogo de la caja
-     * @param valor     monto cobrado, con los recargos del medio ya aplicados
+     * @param valor     monto cobrado en pesos enteros, tal como lo devuelve
+     *                  {@code ResultadoPago.valor()}
      * @throws IllegalArgumentException si el medio no pertenece al catálogo de la caja
      */
     public void acumular(MedioPago medioPago, double valor) {

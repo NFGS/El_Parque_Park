@@ -26,8 +26,8 @@ public interface MedioPago {
      * Cada llamada es un cobro real y puede avanzar el consecutivo del medio.
      *
      * @param valor valor del servicio antes de los recargos del medio
-     * @return valor final a cobrar y referencia del pago; la referencia es cadena vacía
-     *         si el medio no genera una
+     * @return resultado del cobro; su valor ya está en pesos enteros. La referencia es cadena
+     *         vacía si el medio no genera una
      */
     ResultadoPago cobrar(double valor);
 }

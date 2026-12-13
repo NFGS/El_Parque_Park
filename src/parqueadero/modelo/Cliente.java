@@ -17,7 +17,7 @@ public abstract class Cliente {
     /**
      * Registra el valor pagado por el cliente en su total pagado.
      *
-     * @param valor valor pagado en el evento
+     * @param valor valor pagado en el evento, en pesos enteros
      */
     public final void pagar(double valor) {
         totalPagado = totalPagado + valor;

@@ -94,6 +94,8 @@ Las pruebas cubren:
 - Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
 - Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
+- Redondeo por cobro: un medio peso sube (463,5 pasa a 464; 0,5 pasa a 1), y el cierre, el
+  reporte y el total del cliente suman los cobros redondeados.
 - Descuento de 10 % para estudiantes.
 - Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se cobran como 3 h, y 1 h 01 min como 2 h.
 - Mensualidad: el cliente no paga por evento, y el cierre de caja muestra `Efectivo: $0` cuando ese es el único cobro en efectivo.
@@ -317,6 +319,9 @@ La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia
   (tipo no soportado, placa activa, cupo lleno, medio de pago no válido y salida de un vehículo
   ausente) imprimen un aviso y no cambian nada. Quien llame al servicio debe tratar la excepción;
   hoy `Taquillero` y `Main` no la capturan.
+- **Valores de cobro.** `ResultadoPago` lanza excepción si el valor es negativo o no es
+  finito. Es un error del medio de pago, no un rechazo de negocio. La salida no se guarda ni
+  se cobra, pero Nequi y Daviplata ya avanzaron su consecutivo.
 
 ## Comportamiento frente al código base
 
@@ -358,15 +363,15 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Un correo vacío o en blanco se trata como cliente sin correo.** El código base
   enviaba el aviso de salida y las promociones a esa dirección, aunque estuviera vacía o solo
   tuviera espacios. Ahora el cliente no recibe avisos.
+- **Cada cobro se redondea a pesos enteros antes de acumularlo.** El código base sumaba los
+  valores con decimales y solo redondeaba al imprimir. Dos bicicletas de estudiante con
+  tarjeta, de 1 hora, valían $463,5 cada una: cada tiquete imprimía $464, pero el cierre
+  mostraba $927, el reporte $927 y el total del cliente 927. Ahora cada cobro queda en $464,
+  y el medio peso sube. El cierre, el reporte y el total suman esos mismos cobros: $928.
 
 ## Limitaciones conocidas
 
 - **Un cobro de $0 con Nequi o Daviplata genera referencia.** El código base hacía lo mismo con Nequi. Pendiente: decidir si debe generarla.
-- **Los valores se redondean solo al imprimir.** Una bicicleta con descuento de estudiante y
-  recargo de tarjeta por 1 hora vale $463,5. Dos de esas bicicletas imprimen `$464` cada una, así
-  que los tiquetes suman $928. El cierre suma sin redondear y muestra `$927`. Ya existía en el
-  código base. Opciones: redondear cada cobro antes de sumarlo ($928), o redondear solo el total
-  ($927, como hoy). Pendiente: elegir una regla.
 - **Las referencias, los registros y la caja viven en memoria.** Al reiniciar, `Nequi` vuelve a `NEQUI-1001`, `Daviplata` vuelve a `DAVIPLATA-2001` y los vehículos activos desaparecen. El código base tampoco persistía datos.
 - **Caja y servicio deben usar el mismo `CatalogoMedios`.** La caja compara solo el código
   del medio. Si ese código no está en su catálogo, lanza `IllegalArgumentException` después de que
