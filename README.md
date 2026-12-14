@@ -1,6 +1,10 @@
 # El Parque Park
 
-Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de carros, motos, bicicletas y camionetas, calcula el valor a pagar por hora o fracción, recibe pagos en efectivo, con tarjeta, por Nequi y por Daviplata, imprime los tiquetes, avisa a los clientes por correo (hoy el envío se simula en consola), cierra la caja, genera el reporte mensual y envía promociones.
+Sistema de parqueadero **El Parque** desarrollado en Java 21. Gestiona la entrada y salida de
+carros, motos, bicicletas y camionetas, calcula el valor a pagar por hora o fracción, recibe pagos
+en efectivo, con tarjeta, por Nequi y por Daviplata, imprime los tiquetes, avisa a los clientes por
+correo (hoy el envío se simula en consola), cierra la caja, genera el reporte mensual y envía
+promociones.
 
 El objetivo del repositorio es refactorizar el sistema aplicando los principios SOLID, sin frameworks ni librerías externas.
 
@@ -50,21 +54,27 @@ java -cp out parqueadero.app.Main
 
 ## Verificar la salida
 
-`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara su salida con una salida de referencia. Escribe `out/` y `salida-actual.txt`, que `.gitignore` excluye.
+`scripts/verificar.sh` compila el proyecto, ejecuta `Main` y compara su salida con una salida de
+referencia. Escribe `out/` y `salida-actual.txt`, que `.gitignore` excluye.
 
-Sin argumentos, compara con `salida-esperada-extension.txt`, la salida de referencia del escenario completo (base, camioneta y Daviplata):
+Sin argumentos, compara con `salida-esperada-extension.txt`, la salida de referencia del escenario
+completo (base, camioneta y Daviplata):
 
 ```bash
 ./scripts/verificar.sh
 ```
 
-Para comparar con otra salida de referencia, pásala como argumento con su ruta relativa a la raíz del repositorio. `salida-esperada.txt` es la salida del escenario base, sin la camioneta ni Daviplata. Con el escenario completo, esa comparación termina con código 1:
+Para comparar con otra salida de referencia, pásala como argumento con su ruta relativa a la raíz
+del repositorio. `salida-esperada.txt` es la salida del escenario base, sin la camioneta ni
+Daviplata. Con el escenario completo, esa comparación termina con código 1:
 
 ```bash
 ./scripts/verificar.sh salida-esperada.txt
 ```
 
-Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no existe o no es un archivo, como `--help`, termina con código 2 antes de compilar.
+Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con
+código 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia
+no existe o no es un archivo, como `--help`, termina con código 2 antes de compilar.
 
 ## Pruebas
 
@@ -83,12 +93,17 @@ prueba las propias aserciones. Cuando un caso pasa, la clase imprime una línea 
 descripción del caso. Cuando una comprobación falla, el `AssertionError` sale sin capturar y el
 script termina con código distinto de cero.
 
-Cada caso de negocio arma su propio parqueadero con `MontajePrueba`, que usa las mismas clases que `Main`. Solo cambia el comportamiento del notificador: guarda los correos en memoria en lugar de imprimirlos. Como cada caso empieza con consecutivos y registros nuevos, el resultado no depende del orden de los casos.
+Cada caso de negocio arma su propio parqueadero con `MontajePrueba`, que usa las mismas clases que
+`Main`. Solo cambia el comportamiento del notificador: guarda los correos en memoria en lugar de
+imprimirlos. Como cada caso empieza con consecutivos y registros nuevos, el resultado no depende del
+orden de los casos.
 
 Las pruebas cubren:
 
-- Cupos de carro, moto, bicicleta y camioneta: el vehículo que excede el cupo recibe el aviso y no aumenta el número de registros guardados, y la camioneta entra cuando sale la anterior.
-- Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva entrada.
+- Cupos de carro, moto, bicicleta y camioneta: el vehículo que excede el cupo recibe el aviso y no
+  aumenta el número de registros guardados, y la camioneta entra cuando sale la anterior.
+- Reingreso: una placa que ya salió puede volver a entrar, y su segunda salida cobra la nueva
+  entrada.
 - Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se
   rechaza y no ocupa cupo.
 - Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir
@@ -101,17 +116,24 @@ Las pruebas cubren:
 - Salida anterior a la entrada: se rechaza antes de cobrar, no consume referencia y el vehículo
   sigue activo. También cubre un segundo antes, la salida igual a la entrada (cobra $0), el
   cliente con correo y Daviplata. El cálculo de horas se prueba sin pasar por el servicio.
-- Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin cobro.
+- Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta
+  el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin
+  cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
 - Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
 - Redondeo por cobro: un medio peso sube (463,5 pasa a 464; 0,5 pasa a 1), y el cierre, el
   reporte y el total del cliente suman los cobros redondeados.
 - Descuento de 10 % para estudiantes.
-- Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se cobran como 3 h, y 1 h 01 min como 2 h.
-- Mensualidad: el cliente no paga por evento, y el cierre de caja muestra `Efectivo: $0` cuando ese es el único cobro en efectivo.
-- Cierre de caja: solo aparecen los medios con cobros. Después de un cierre, el siguiente no repite los cobros anteriores.
-- Extensión: la camioneta JKL321 aparece en el reporte como `Camionetas: 1`, y el cobro con Daviplata aparece en el cierre como `Daviplata: $15.000`.
-- Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y omite los tipos sin registros.
+- Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se cobran
+  como 3 h, y 1 h 01 min como 2 h.
+- Mensualidad: el cliente no paga por evento, y el cierre de caja muestra `Efectivo: $0` cuando ese
+  es el único cobro en efectivo.
+- Cierre de caja: solo aparecen los medios con cobros. Después de un cierre, el siguiente no repite
+  los cobros anteriores.
+- Extensión: la camioneta JKL321 aparece en el reporte como `Camionetas: 1`, y el cobro con
+  Daviplata aparece en el cierre como `Daviplata: $15.000`.
+- Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y
+  omite los tipos sin registros.
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo
   vacío o en blanco cuenta como ausencia de correo.
 - Correos: se recortan los espacios al inicio y al final; un formato inválido se rechaza al
@@ -120,7 +142,8 @@ Las pruebas cubren:
   `lanza` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así
   que un monto no acepta otro que solo empieza igual.
 
-No cubren el formato completo de los tiquetes ni el texto completo del cierre de caja y del reporte mensual. Esas partes solo las compara `./scripts/verificar.sh` con la salida de referencia.
+No cubren el formato completo de los tiquetes ni el texto completo del cierre de caja y del reporte
+mensual. Esas partes solo las compara `./scripts/verificar.sh` con la salida de referencia.
 
 ## Escenario
 
@@ -215,7 +238,9 @@ excepciones en `registrarEntrada()` y `registrarSalida()`.
 - `Administrador` implementa caja, reporte y notificación.
 - Se eliminó `OperacionesParqueadero`.
 
-**Resultado.** Ningún rol lanza `UnsupportedOperationException` ni tiene métodos con cuerpo vacío. Se comprobó con el bloque 8 de «Verificación final» y con la salida del escenario base. Las clases de `roles/` solo delegan en el servicio.
+**Resultado.** Ningún rol lanza `UnsupportedOperationException` ni tiene métodos con cuerpo vacío.
+Se comprobó con el bloque 8 de «Verificación final» y con la salida del escenario base. Las clases
+de `roles/` solo delegan en el servicio.
 
 #### Sustitución de Liskov (LSP)
 
@@ -250,9 +275,10 @@ reporte se decidían con condicionales por tipo de vehículo. El medio de pago s
 - `CatalogoMedios` valida que los códigos no se repitan y define el orden del cierre.
 - `Caja` acumula los cobros por código de medio.
 
-**Resultado.** La camioneta y Daviplata se agregaron con una clase nueva para cada uno y su
-registro en `Main`. En la extensión, el servicio, la caja, el reporte y la impresora no cambiaron.
-Se comprobó con `git diff` entre las versiones `4555519` y `c9bceba`: en `src` solo cambiaron `Main.java` y las dos clases nuevas.
+**Resultado.** La camioneta y Daviplata se agregaron con una clase nueva para cada uno y su registro
+en `Main`. En la extensión, el servicio, la caja, el reporte y la impresora no cambiaron. Se
+comprobó con `git diff` entre las versiones `4555519` y `c9bceba`: en `src` solo cambiaron
+`Main.java` y las dos clases nuevas.
 
 #### Inversión de dependencias (DIP)
 
@@ -267,38 +293,64 @@ impresora, cuyo tipo ya era una interfaz, sus campos tenían tipos concretos.
 - `Main` crea todas las implementaciones y las pasa al servicio ya construidas.
 - El constructor del servicio rechaza con `NullPointerException` las dependencias `null`.
 
-**Resultado.** Al sustituir el repositorio o el notificador por dobles de prueba, el servicio no cambia. Esa comprobación usó dobles escritos fuera del proyecto. El ensamblaje queda en un solo lugar, `Main`.
+**Resultado.** Al sustituir el repositorio o el notificador por dobles de prueba, el servicio no
+cambia. Esa comprobación usó dobles escritos fuera del proyecto. El ensamblaje queda en un solo
+lugar, `Main`.
 
 ## Extensión: camioneta y Daviplata
 
-La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia `ParqueaderoService`, `Caja`, `ReporteMensual` ni `ImpresoraConsola`. Cada pieza necesita una clase nueva y su registro en `Main`.
+La extensión agrega dos piezas: la camioneta y el pago con Daviplata. No cambia
+`ParqueaderoService`, `Caja`, `ReporteMensual` ni `ImpresoraConsola`. Cada pieza necesita una clase
+nueva y su registro en `Main`.
 
 ### Camioneta
 
-- La clase `Camioneta` está en el paquete `modelo`. Se identifica por placa, cobra $5.000 por hora o fracción y tiene un cupo máximo de 1.
-- Su etiqueta en el reporte es `Camionetas`. El reporte la muestra después de las bicicletas, porque `Main` la agrega al final del catálogo de tipos.
-- En el escenario, la camioneta JKL321 de Jorge Perez entra a las 13:00 y sale a las 15:30. Son 3 h, así que el cobro es $15.000.
+- La clase `Camioneta` está en el paquete `modelo`. Se identifica por placa, cobra $5.000 por hora o
+  fracción y tiene un cupo máximo de 1.
+- Su etiqueta en el reporte es `Camionetas`. El reporte la muestra después de las bicicletas, porque
+  `Main` la agrega al final del catálogo de tipos.
+- En el escenario, la camioneta JKL321 de Jorge Perez entra a las 13:00 y sale a las 15:30. Son 3 h,
+  así que el cobro es $15.000.
 
 ### Daviplata
 
-- La clase `Daviplata` está en el paquete `pago`. No tiene recargo. Su referencia es `DAVIPLATA-` seguida de un consecutivo, y la primera es `DAVIPLATA-2001`.
-- Su línea en el cierre es `Daviplata:`. `Main` lo registra después de Nequi, así que el cierre muestra Efectivo, Tarjeta, Nequi y Daviplata, en ese orden.
-- Tiene su propio contador, con la misma lógica que el de Nequi. Esa lógica no se extrajo a una clase compartida, porque con dos medios no compensa. Se extraerá cuando haya un tercer medio con referencia.
+- La clase `Daviplata` está en el paquete `pago`. No tiene recargo. Su referencia es `DAVIPLATA-`
+  seguida de un consecutivo, y la primera es `DAVIPLATA-2001`.
+- Su línea en el cierre es `Daviplata:`. `Main` lo registra después de Nequi, así que el cierre
+  muestra Efectivo, Tarjeta, Nequi y Daviplata, en ese orden.
+- Tiene su propio contador, con la misma lógica que el de Nequi. Esa lógica no se extrajo a una
+  clase compartida, porque con dos medios no compensa. Se extraerá cuando haya un tercer medio con
+  referencia.
 
 ### Cambios en el código existente
 
-- Durante la extensión, `ParqueaderoService`, `Caja`, `ReporteMensual` e `ImpresoraConsola` no cambiaron. Entre la versión donde `Main` ensambla las dependencias y `c9bceba`, la diferencia del código fuente se limita a `Main.java` y a las dos clases nuevas. La sección «Verificación final» muestra cómo comprobarlo.
-- En `Main` se agregan la camioneta al catálogo de tipos, Daviplata al catálogo de medios y las dos llamadas del escenario (entrada y salida de JKL321). Esas llamadas van después de la última salida base y antes del cierre de caja.
+- Durante la extensión, `ParqueaderoService`, `Caja`, `ReporteMensual` e `ImpresoraConsola` no
+  cambiaron. Entre la versión donde `Main` ensambla las dependencias y `c9bceba`, la diferencia del
+  código fuente se limita a `Main.java` y a las dos clases nuevas. La sección «Verificación final»
+  muestra cómo comprobarlo.
+- En `Main` se agregan la camioneta al catálogo de tipos, Daviplata al catálogo de medios y las dos
+  llamadas del escenario (entrada y salida de JKL321). Esas llamadas van después de la última salida
+  base y antes del cierre de caja.
 
 ### Salida de la extensión
 
-- `salida-esperada-extension.txt` es la salida de referencia de la extensión. Respecto de `salida-esperada.txt`, agrega los tiquetes de JKL321 y la línea `Daviplata: $15.000`. Cambia el total del cierre y los ingresos del reporte de $15.654 a $30.654, y agrega la línea `Camionetas: 1`.
-- Se construyó editando una copia de `salida-esperada.txt`, no copiando la salida del programa. Después, la salida del programa se comparó con ese archivo, sin diferencias.
+- `salida-esperada-extension.txt` es la salida de referencia de la extensión. Respecto de
+  `salida-esperada.txt`, agrega los tiquetes de JKL321 y la línea `Daviplata: $15.000`. Cambia el
+  total del cierre y los ingresos del reporte de $15.654 a $30.654, y agrega la línea
+  `Camionetas: 1`.
+- Se construyó editando una copia de `salida-esperada.txt`, no copiando la salida del programa.
+  Después, la salida del programa se comparó con ese archivo, sin diferencias.
 
 ## Estructura final y decisiones de diseño
 
 - **`Main` ensambla el sistema.** Es el único lugar donde se crean las implementaciones de repositorio, notificador, impresora, medios de pago, caja, promociones y reporte. El servicio solo recibe objetos ya construidos, así que cambiar una implementación no obliga a tocarlo.
-- **Las interfaces de dependencias externas están donde hay, o se prevé, más de una implementación.** `RepositorioRegistros` (memoria hoy, persistencia después), `Notificador` (correo hoy, otro canal después) y `MedioPago` (cuatro medios). `ImpresoraTiquetes` tiene hoy una implementación; se mantiene como interfaz para sustituir la impresión sin tocar el servicio. Las interfaces `Operaciones*` separan capacidades según ISP, aunque cada una tenga un solo implementador. `Caja`, `ReporteMensual`, `Promociones` y `CatalogoMedios` son clases concretas porque tienen una sola implementación.
+- **Las interfaces de dependencias externas están donde hay, o se prevé, más de una
+  implementación.** `RepositorioRegistros` (memoria hoy, persistencia después), `Notificador`
+  (correo hoy, otro canal después) y `MedioPago` (cuatro medios). `ImpresoraTiquetes` tiene hoy una
+  implementación; se mantiene como interfaz para sustituir la impresión sin tocar el servicio. Las
+  interfaces `Operaciones*` separan capacidades según ISP, aunque cada una tenga un solo
+  implementador. `Caja`, `ReporteMensual`, `Promociones` y `CatalogoMedios` son clases concretas
+  porque tienen una sola implementación.
 - **Los tipos de vehículo se registran con un representante por tipo.** `Main` pasa a
   `ParqueaderoService` un carro, una moto, una bicicleta y una camioneta. Esa lista define qué
   tipos se aceptan, el orden del reporte y la etiqueta de cada línea. El cupo y la tarifa salen
@@ -345,7 +397,9 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   línea `Camionetas: 0` cambiaría la salida base. En el escenario base los tres tipos tienen
   registros, así que su salida no cambia. El reporte cuenta todos los registros guardados,
   activos e inactivos, y no filtra por mes; el código base tampoco filtraba.
-- **El cierre de caja solo muestra los medios con cobros.** El código base mostraba siempre `Efectivo`, `Tarjeta` y `Nequi`. En la salida base los tres tienen cobros, así que su salida no cambia. `Daviplata` aparece solo cuando tiene cobros.
+- **El cierre de caja solo muestra los medios con cobros.** El código base mostraba siempre
+  `Efectivo`, `Tarjeta` y `Nequi`. En la salida base los tres tienen cobros, así que su salida no
+  cambia. `Daviplata` aparece solo cuando tiene cobros.
 - **Un cobro de $0 también hace aparecer el medio en el cierre.** Una mensualidad cobra $0 por
   evento. La caja registra el medio desde su primer cobro, aunque el valor sea cero. Por eso el
   cierre muestra, por ejemplo, `Efectivo: $0` si ese medio no tuvo otros cobros.
@@ -354,12 +408,12 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   10 columnas que el cierre reserva para el rótulo. El formato de la extensión
   (`Daviplata: $15.000`) deja un espacio después, así que el valor queda una columna a la
   derecha de los demás.
-- **Una placa activa no se registra otra vez, ni con otro tipo ni con otra escritura.**
-  El código base aceptaba una
-  segunda entrada de la misma placa: ocupaba otro cupo, y la salida cobraba desde el primer
-  registro. Ahora la entrada se rechaza con el mensaje
-  `El vehiculo <placa> ya esta en el parqueadero`, y no ocupa cupo ni se guarda. Una placa que
-  ya salió sí puede volver a entrar.
+- **Una placa activa no se registra otra vez, ni con otro tipo ni con otra escritura.** El código
+  base aceptaba una segunda entrada de la misma placa: ocupaba otro cupo, y la salida cobraba desde
+  el primer registro. Ahora la entrada se rechaza con el mensaje
+  `El vehiculo <identificador> ya esta en el parqueadero`, (el identificador es la placa, o el
+  código de ficha en las bicicletas) y no ocupa cupo ni se guarda. Una placa que ya salió sí puede
+  volver a entrar.
 - **Una entrada con datos inválidos se rechaza con una excepción, antes de guardar nada.** Son
   inválidos un vehículo nulo, un cliente nulo, una hora nula, y una placa nula o en blanco. El
   código base aceptaba una placa en blanco y la usaba sin error: esa regla es nueva, no una
@@ -403,7 +457,10 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   catálogo de la caja tiene el mismo código con otra instancia, la caja no lo detecta: el cobro
   sale del catálogo del servicio y el cierre imprime las etiquetas de la caja. Ningún constructor
   comprueba esa coincidencia.
-- **El cupo y la tarifa salen del vehículo que llega a la entrada.** La lista de tipos define qué se acepta, el orden del reporte y la etiqueta de cada línea. Con un vehículo cuyo cupo o tarifa no coincide con su representante de la lista, el servicio usa los del vehículo que llega. Decisión pendiente: leer esos valores de la lista.
+- **El cupo y la tarifa salen del vehículo que llega a la entrada.** La lista de tipos define qué se
+  acepta, el orden del reporte y la etiqueta de cada línea. Con un vehículo cuyo cupo o tarifa no
+  coincide con su representante de la lista, el servicio usa los del vehículo que llega. Decisión
+  pendiente: leer esos valores de la lista.
 - **El servicio depende de clases concretas.** `ParqueaderoService` usa directamente `Caja`,
   `Promociones`, `ReporteMensual` y `CatalogoMedios`, que no tienen interfaz. `Caja`,
   `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`, así que cambiar
@@ -419,9 +476,15 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
   cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
   y acceso por métodos.
-- **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.
-- **El arnés repite el ensamblaje de `Main`.** `MontajePrueba` copia a mano las piezas que arma `Main`. Si `Main` cambia y las pruebas no, las pruebas siguen en verde; `verificar.sh` lo detecta si el cambio altera la salida del escenario. La solución de fondo es un método de ensamblaje que usen `Main` y las pruebas, y eso toca `src/`.
-- **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un tiquete rompe un caso aunque la regla de negocio no cambie.
+- **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no
+  el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo
+  las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.
+- **El arnés repite el ensamblaje de `Main`.** `MontajePrueba` copia a mano las piezas que arma
+  `Main`. Si `Main` cambia y las pruebas no, las pruebas siguen en verde; `verificar.sh` lo detecta
+  si el cambio altera la salida del escenario. La solución de fondo es un método de ensamblaje que
+  usen `Main` y las pruebas, y eso toca `src/`.
+- **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un
+  tiquete rompe un caso aunque la regla de negocio no cambie.
 - **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
   envío a un cliente falla, los clientes siguientes no reciben la promoción.
 - **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
@@ -433,11 +496,17 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 
 ## Verificación final
 
-Esta sección reúne las comprobaciones que muestran que el sistema cumple el escenario y los criterios de la refactorización. Cada bloque de comandos se copia tal cual desde la raíz del repositorio, salvo el bloque 5, que trabaja en un directorio temporal. Los resultados son los observados al escribir este documento.
+Esta sección reúne las comprobaciones que muestran que el sistema cumple el escenario y los
+criterios de la refactorización. Cada bloque de comandos se copia tal cual desde la raíz del
+repositorio, salvo el bloque 5, que trabaja en un directorio temporal. Los resultados son los
+observados al escribir este documento.
 
-Escriben en `out/` los bloques 1, 3, 4 y 10. Escriben en `salida-actual.txt` los bloques 2, 3 y 4. Ambos están en `.gitignore`.
+Escriben en `out/` los bloques 1, 3, 4 y 10. Escriben en `salida-actual.txt` los bloques 2, 3 y 4.
+Ambos están en `.gitignore`.
 
-Los bloques 5 a 7 necesitan el historial de Git, porque usan las versiones `4555519` (ensamblaje de las dependencias en `Main`) y `c9bceba` (última versión de la extensión). `git log --oneline` muestra cada identificador al inicio de la línea, junto a su mensaje.
+Los bloques 5 a 7 necesitan el historial de Git, porque usan las versiones `4555519` (ensamblaje de
+las dependencias en `Main`) y `c9bceba` (última versión de la extensión). `git log --oneline`
+muestra cada identificador al inicio de la línea, junto a su mensaje.
 
 ### Comandos y resultados
 
@@ -490,9 +559,12 @@ Resultado observado: `cmp` sin salida y código 0.
 git diff --stat 4555519 c9bceba -- src salida-esperada-extension.txt
 ```
 
-Resultado observado: cuatro archivos. `salida-esperada-extension.txt` es nuevo; `src/parqueadero/app/Main.java` fue modificado; `src/parqueadero/modelo/Camioneta.java` y `src/parqueadero/pago/Daviplata.java` son nuevos. Suman 219 líneas añadidas y 3 eliminadas.
+Resultado observado: cuatro archivos. `salida-esperada-extension.txt` es nuevo;
+`src/parqueadero/app/Main.java` fue modificado; `src/parqueadero/modelo/Camioneta.java` y
+`src/parqueadero/pago/Daviplata.java` son nuevos. Suman 219 líneas añadidas y 3 eliminadas.
 
-**Bloque 7. El servicio, la caja, el reporte y la impresora no cambiaron entre las versiones 4555519 y c9bceba.**
+**Bloque 7. El servicio, la caja, el reporte y la impresora no cambiaron entre las versiones 4555519
+y c9bceba.**
 
 ```bash
 git diff --stat 4555519 c9bceba -- src/parqueadero/servicio src/parqueadero/caja src/parqueadero/reporte src/parqueadero/impresion
@@ -506,7 +578,8 @@ Resultado observado: sin salida.
 grep -rnE "UnsupportedOperationException|instanceof" src
 ```
 
-Resultado observado: sin coincidencias y código 1. `grep` sale con código 1 cuando no encuentra nada.
+Resultado observado: sin coincidencias y código 1. `grep` sale con código 1 cuando no encuentra
+nada.
 
 **Bloque 9. En `src/`, solo `Main` crea las dependencias, los roles y los vehículos del escenario.**
 
@@ -514,7 +587,9 @@ Resultado observado: sin coincidencias y código 1. `grep` sale con código 1 cu
 grep -rlE "new (ParqueaderoService|Taquillero|Administrador|RepositorioMemoria|NotificadorCorreo|Promociones|ImpresoraConsola|ReporteMensual|Caja|CatalogoMedios|Efectivo|Tarjeta|Nequi|Daviplata|Carro|Moto|Bicicleta|Camioneta)\b" src
 ```
 
-Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye entidades ni valores, como `Registro` o `ResultadoPago`, porque no son dependencias. Las pruebas también crean sus dependencias en `MontajePrueba`, y eso se declara en «Limitaciones conocidas».
+Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye entidades ni valores,
+como `Registro` o `ResultadoPago`, porque no son dependencias. Las pruebas también crean sus
+dependencias en `MontajePrueba`, y eso se declara en «Limitaciones conocidas».
 
 **Bloque 10. Las pruebas pasan.**
 
@@ -533,7 +608,9 @@ sin imprimir la línea final.
 ./scripts/verificar.sh --help
 ```
 
-Resultado observado: código de salida 2 y el mensaje `error: no es un archivo: '--help' (la ruta se toma desde la raíz)`. El script no compila ni escribe nada, y no imprime `OK`.
+Resultado observado: código de salida 2 y el mensaje
+`error: no es un archivo: '--help' (la ruta se toma desde la raíz)`. El script no compila ni escribe
+nada, y no imprime `OK`.
 
 ### Checklist de verificación
 
@@ -541,10 +618,15 @@ Resultado observado: código de salida 2 y el mensaje `error: no es un archivo: 
 - [x] Ninguna clase lanza `UnsupportedOperationException` (bloque 8).
 - [x] Ninguna clase decide cómo tratar un vehículo o un cliente con `instanceof` (bloque 8).
 - [x] Ninguna clase crea con `new` las dependencias que necesita; solo `Main` las crea (bloque 9).
-- [x] Con la extensión, el tiquete de salida de la camioneta muestra `Valor:    $15.000` y `Ref.:     DAVIPLATA-2001`. El cierre muestra `Daviplata: $15.000` y `Total:    $30.654`. El reporte muestra `Camionetas: 1` e `Ingresos:   $30.654`. Estas líneas están en `salida-esperada-extension.txt`, que el bloque 2 compara con la salida de `Main`.
+- [x] Con la extensión, el tiquete de salida de la camioneta muestra `Valor:    $15.000` y
+  `Ref.:     DAVIPLATA-2001`. El cierre muestra `Daviplata: $15.000` y `Total:    $30.654`. El
+  reporte muestra `Camionetas: 1` e `Ingresos:   $30.654`. Estas líneas están en
+  `salida-esperada-extension.txt`, que el bloque 2 compara con la salida de `Main`.
 
 ### Qué no cubre la verificación
 
 - **Casos de «Limitaciones conocidas».** Ninguno ocurre en el escenario.
 - **Cobertura de las pruebas.** `scripts/pruebas.sh` cubre los casos de la sección «Pruebas».
-- **Lo que queda sin prueba.** Las pruebas no comprueban el formato completo del cierre de caja, del reporte mensual ni del tiquete de entrada. Solo `./scripts/verificar.sh` compara esos formatos completos.
+- **Lo que queda sin prueba.** Las pruebas no comprueban el formato completo del cierre de caja, del
+  reporte mensual ni del tiquete de entrada. Solo `./scripts/verificar.sh` compara esos formatos
+  completos.
