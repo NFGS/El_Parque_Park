@@ -74,7 +74,14 @@ Las pruebas están en `test/parqueadero/pruebas/`. Se ejecutan con:
 ./scripts/pruebas.sh
 ```
 
-El script compila `src/` y `test/` con `javac --release 21 -Xlint:all -Werror` y ejecuta cada clase `Prueba*`. Si no hay ninguna clase `Prueba*`, o una clase no imprime ninguna línea `OK:`, el script termina con código 1. Las pruebas no usan frameworks. Cada clase tiene un `main`, cada caso es un método privado y estático, y los casos usan `Afirmar` para sus comprobaciones. `PruebaAfirmar` prueba las propias aserciones. Cuando un caso pasa, la clase imprime una línea `OK:` con la descripción del caso. Cuando una comprobación falla, el `AssertionError` sale sin capturar y el script termina con código distinto de cero.
+El script compila `src/` y `test/` con `javac --release 21 -Xlint:all -Werror` y ejecuta todas las
+clases `Prueba*`, aunque una falle. Muestra cada error y termina con código 1 si alguna clase falla
+o no imprime ninguna línea `OK:`, si no hay clases `Prueba*`, o si un caso está definido y no se
+llama desde su clase. Las pruebas no usan frameworks. Cada clase tiene un `main`, cada caso es un
+método privado y estático, y los casos usan `Afirmar` para sus comprobaciones. `PruebaAfirmar`
+prueba las propias aserciones. Cuando un caso pasa, la clase imprime una línea `OK:` con la
+descripción del caso. Cuando una comprobación falla, el `AssertionError` sale sin capturar y el
+script termina con código distinto de cero.
 
 Cada caso de negocio arma su propio parqueadero con `MontajePrueba`, que usa las mismas clases que `Main`. Solo cambia el comportamiento del notificador: guarda los correos en memoria en lugar de imprimirlos. Como cada caso empieza con consecutivos y registros nuevos, el resultado no depende del orden de los casos.
 
@@ -515,7 +522,10 @@ Resultado observado: solo `src/parqueadero/app/Main.java`. La lista no incluye e
 ./scripts/pruebas.sh
 ```
 
-Resultado observado: una línea `OK:` por cada caso que pasa, agrupadas por clase en el orden de los nombres de archivo, y al final `OK: todas las pruebas pasan`, con código de salida 0. Si un caso falla, el script se detiene con el `AssertionError` y no imprime la línea final.
+Resultado observado: una línea `OK:` por cada caso que pasa, agrupadas por clase en el orden de los
+nombres de archivo, y al final `OK: todas las pruebas pasan`, con código de salida 0. Si un caso
+falla, el script muestra el `AssertionError`, ejecuta las clases siguientes y termina con código 1
+sin imprimir la línea final.
 
 **Bloque 11. Una opción no se toma como salida de referencia.**
 
@@ -537,5 +547,4 @@ Resultado observado: código de salida 2 y el mensaje `error: no es un archivo: 
 
 - **Casos de «Limitaciones conocidas».** Ninguno ocurre en el escenario.
 - **Cobertura de las pruebas.** `scripts/pruebas.sh` cubre los casos de la sección «Pruebas».
-- **Casos definidos y no llamados.** El script ejecuta cada clase `Prueba*`, pero no comprueba que cada método esté llamado desde su `main`.
 - **Lo que queda sin prueba.** Las pruebas no comprueban el formato completo del cierre de caja, del reporte mensual ni del tiquete de entrada. Solo `./scripts/verificar.sh` compara esos formatos completos.
