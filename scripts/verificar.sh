@@ -8,7 +8,7 @@ if [ ! -f "$ORACULO" ]; then
 fi
 rm -rf out
 mkdir -p out
-javac --release 21 -d out $(find src -name "*.java")
+javac --release 21 -Xlint:all -Werror -d out $(find src -name "*.java")
 java -cp out parqueadero.app.Main > salida-actual.txt
 diff -u -- "$ORACULO" salida-actual.txt
 echo "OK: la salida coincide con $ORACULO"
