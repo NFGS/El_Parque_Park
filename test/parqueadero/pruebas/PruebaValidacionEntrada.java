@@ -18,7 +18,7 @@ public final class PruebaValidacionEntrada {
 
     public static void main(String[] args) {
         identificadorEnBlancoSeRechaza();
-        System.out.println("OK: identificador nulo o en blanco (solo espacios) "
+        System.out.println("OK: identificador nulo o en blanco (placa en blanco) "
                 + "se rechaza y no guarda nada");
         identificadorVacioSeRechaza();
         System.out.println("OK: identificador nulo o en blanco (cadena sin caracteres) "
@@ -46,9 +46,9 @@ public final class PruebaValidacionEntrada {
 
         Afirmar.lanza(IllegalArgumentException.class, () -> montaje.taquillero().registrarEntrada(
                 new Carro("   "), ana, MontajePrueba.hora(8, 0)),
-                "Un identificador nulo o en blanco debe rechazarse (placa con solo espacios)");
+                "Un identificador nulo o en blanco debe rechazarse (placa en blanco)");
         Afirmar.igual(0, montaje.repositorio().listar().size(),
-                "El identificador nulo o en blanco no debe guardarse (placa con solo espacios)");
+                "El identificador nulo o en blanco no debe guardarse (placa en blanco)");
     }
 
     private static void identificadorVacioSeRechaza() {
