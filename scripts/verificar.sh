@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ORACULO="${1:-salida-esperada-extension.txt}"
+if [ "$#" -gt 1 ]; then
+  echo "error: uso: scripts/verificar.sh [referencia]" >&2
+  exit 2
+fi
+ORACULO="${1-salida-esperada-extension.txt}"
 if [ ! -f "$ORACULO" ]; then
-  echo "error: no es un archivo: '$ORACULO' (la ruta se toma desde la raíz)" >&2
+  echo "error: no existe o no es un archivo: '$ORACULO' (la ruta se toma desde la raíz)" >&2
+  exit 2
+fi
+real="$(realpath -- "$ORACULO")"
+if [ "$real" = "$(realpath -m -- salida-actual.txt)" ] \
+  || [ "$ORACULO" -ef salida-actual.txt ] \
+  || [ "${real#"$(pwd -P)/out/"}" != "$real" ]; then
+  echo "error: la referencia no puede ser salida-actual.txt ni estar en out/: '$ORACULO'" >&2
   exit 2
 fi
 rm -rf out
