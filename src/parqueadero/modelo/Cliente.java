@@ -7,20 +7,25 @@ import java.util.regex.Pattern;
  */
 public abstract class Cliente {
 
-    private static final Pattern FORMATO_CORREO =
-            Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final int LONGITUD_MAXIMA_CORREO = 254;
+
+    private static final Pattern FORMATO_CORREO = Pattern.compile(
+            "[A-Za-z0-9_%+-]+(?:\\.[A-Za-z0-9_%+-]+)*"
+                    + "@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{2,}");
+
+    private static final Pattern IGNORABLE = Pattern.compile("[\\p{IsWhite_Space}\\p{Cc}\\p{Cf}]");
 
     private final String nombre;
     private final String correo;
     private double totalPagado;
 
     /**
-     * Crea un cliente. El correo se recorta de espacios al inicio y al final, y un valor vacío
-     * o en blanco equivale a no tener correo.
+     * Crea un cliente. El correo se recorta de espacios, caracteres de control e invisibles al
+     * inicio y al final, y un valor que solo tiene esos caracteres equivale a no tener correo.
      *
      * @param nombre nombre del cliente
      * @param correo correo del cliente, o {@code null} si no tiene
-     * @throws IllegalArgumentException si el correo tiene contenido y no tiene formato de correo
+     * @throws IllegalArgumentException si el correo es demasiado largo o no tiene formato de correo
      */
     protected Cliente(String nombre, String correo) {
         this.nombre = nombre;
@@ -60,8 +65,9 @@ public abstract class Cliente {
     }
 
     /**
-     * Devuelve el correo del cliente recortado de espacios al inicio y al final, o {@code null}
-     * si no tiene correo. Un correo vacío o en blanco cuenta como ausencia de correo.
+     * Devuelve el correo del cliente recortado de espacios, caracteres de control e invisibles al
+     * inicio y al final, o {@code null} si no tiene correo. Un valor que solo tiene esos
+     * caracteres cuenta como ausencia de correo.
      *
      * @return correo recortado del cliente, o {@code null} si no tiene correo
      */
@@ -79,25 +85,49 @@ public abstract class Cliente {
     }
 
     /**
-     * Recorta el correo de espacios al inicio y al final, y comprueba su formato. Un valor
-     * null, vacío o en blanco no es un correo y devuelve null.
+     * Recorta el correo al inicio y al final, y comprueba su longitud y su formato. Un valor null
+     * o que solo tiene espacios, caracteres de control o invisibles no es un correo y devuelve
+     * null.
      *
      * @param correo correo tal como lo escribió quien registra el cliente
      * @return correo recortado, o {@code null} si no hay correo
-     * @throws IllegalArgumentException si el correo tiene contenido y no tiene formato de correo
+     * @throws IllegalArgumentException si el correo es demasiado largo o no tiene formato de correo
      */
     private static String normalizarCorreo(String correo) {
         if (correo == null) {
             return null;
         }
-        String recortado = correo.replaceAll("^[\\p{IsWhite_Space}]+|[\\p{IsWhite_Space}]+$", "");
+        String recortado = recortarIgnorables(correo);
         if (recortado.isEmpty()) {
             return null;
         }
+        if (recortado.length() > LONGITUD_MAXIMA_CORREO) {
+            throw new IllegalArgumentException("El correo es demasiado largo");
+        }
         if (!FORMATO_CORREO.matcher(recortado).matches()) {
-            throw new IllegalArgumentException(
-                    "El correo no tiene un formato valido: " + recortado);
+            throw new IllegalArgumentException("El correo no tiene un formato valido");
         }
         return recortado;
+    }
+
+    /**
+     * Quita del inicio y del final los espacios, los caracteres de control y los invisibles, los
+     * mismos que la placa trata como espacio. No toca el interior. Recorre los extremos una vez,
+     * sin expresiones regulares, para que un texto muy largo no dispare el tiempo.
+     */
+    private static String recortarIgnorables(String texto) {
+        int inicio = 0;
+        int fin = texto.length();
+        while (inicio < fin && esIgnorable(texto.charAt(inicio))) {
+            inicio++;
+        }
+        while (fin > inicio && esIgnorable(texto.charAt(fin - 1))) {
+            fin--;
+        }
+        return texto.substring(inicio, fin);
+    }
+
+    private static boolean esIgnorable(char caracter) {
+        return IGNORABLE.matcher(String.valueOf(caracter)).matches();
     }
 }
