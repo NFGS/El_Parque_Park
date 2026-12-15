@@ -2,7 +2,9 @@ package parqueadero.pruebas;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 
 import parqueadero.caja.Caja;
@@ -89,15 +91,24 @@ final class MontajePrueba {
     }
 
     /**
-     * Notificador de prueba: guarda cada envío en memoria en lugar de imprimirlo.
+     * Notificador de prueba: guarda cada envío en memoria en lugar de imprimirlo. Puede fallar
+     * para un destino, para probar que un fallo de envío no deshace la operación.
      */
     static final class NotificadorPrueba implements Notificador {
 
         private final List<String> enviados = new ArrayList<>();
+        private final Set<String> destinosQueFallan = new HashSet<>();
+
+        void fallarPara(String destino) {
+            destinosQueFallan.add(destino);
+        }
 
         @Override
         public void enviar(String destino, String asunto, String mensaje) {
             Objects.requireNonNull(destino, "El destino es obligatorio");
+            if (destinosQueFallan.contains(destino)) {
+                throw new IllegalStateException("Fallo simulado al enviar a " + destino);
+            }
             enviados.add(destino + " | " + asunto + " | " + mensaje);
         }
 

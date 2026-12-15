@@ -187,8 +187,15 @@ public class ParqueaderoService {
         impresora.imprimirSalida(registro, horas, pago.referencia());
 
         if (registro.cliente.getCorreo() != null) {
-            notificador.enviar(registro.cliente.getCorreo(), "Salida registrada",
-                    "Su vehiculo " + registro.identificador + " salio a las " + hora.toLocalTime() + ".");
+            try {
+                notificador.enviar(registro.cliente.getCorreo(), "Salida registrada",
+                        "Su vehiculo " + registro.identificador + " salio a las "
+                                + hora.toLocalTime() + ".");
+            } catch (RuntimeException e) {
+                // El aviso es de mejor esfuerzo: la salida ya está cobrada y guardada.
+                System.out.println("No se pudo enviar el aviso de salida a "
+                        + registro.cliente.getCorreo());
+            }
         }
         System.out.println();
     }

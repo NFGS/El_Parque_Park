@@ -135,7 +135,8 @@ Las pruebas cubren:
 - Reporte mensual: cuenta los registros activos y cerrados de cada tipo, suma solo los cerrados y
   omite los tipos sin registros.
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo
-  vacío o en blanco cuenta como ausencia de correo.
+  vacío o en blanco cuenta como ausencia de correo. Si el notificador lanza una excepción, la
+  salida queda cobrada y los demás clientes reciben la promoción.
 - Correos: se recortan los espacios al inicio y al final; un formato inválido se rechaza al
   crear el cliente.
 - Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y
@@ -364,10 +365,11 @@ nueva y su registro en `Main`.
   sola vez en el catálogo. Si el servicio y la caja usan ese mismo catálogo, cada referencia
   sale de un único contador y no se repite.
 - **Los registros se guardan por identidad de objeto.** `RepositorioMemoria` compara los registros por identidad, no por contenido. Así `guardar` agrega un registro nuevo o conserva los cambios de uno ya guardado, sin duplicarlo. `listar()` devuelve una copia de la lista. Un `equals` futuro en `Registro` no alteraría el almacén.
-- **`Notificador.enviar` debe ser un aviso de mejor esfuerzo: un fallo de envío no debe
-  deshacer el cobro.** El servicio lo llama después de cobrar y guardar la salida. Hoy no
-  captura la excepción de la implementación: sale hacia quien llamó (ver «Limitaciones
-  conocidas»).
+- **`Notificador.enviar` es un aviso de mejor esfuerzo: un fallo de envío no deshace el cobro
+  ni corta la promoción.** El servicio llama al notificador después de cobrar y guardar la
+  salida. `ParqueaderoService` y `Promociones` capturan una excepción de tiempo de ejecución de
+  la implementación, imprimen un aviso y siguen; en la promoción, un envío fallido no impide
+  los envíos siguientes.
 - **Las clases concretas de vehículo y de cliente no son `final`.** La familia es el punto de
   extensión: una clase nueva por tipo o por categoría de cliente. `CalculadoraPermanencia`,
   `FormatoMoneda` y `CatalogoMedios` sí son `final`, porque son utilidades o catálogos cerrados.
@@ -444,8 +446,13 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   correo lo recorta solo al inicio y al final, y un correo con solo ese carácter no tiene correo.
 - **El correo se recorta y su formato se valida.** El código base guardaba cualquier texto como
   correo, y los avisos se intentaban enviar a esa dirección. Ahora el correo se recorta de
-  espacios al inicio y al final. Un formato inválido, como `ana@`, se rechaza con
-  `IllegalArgumentException` al crear el cliente, y nada se registra con ese cliente.
+  espacios, caracteres de control e invisibles al inicio y al final. Un formato inválido, como
+  `ana@`, se rechaza con `IllegalArgumentException` al crear el cliente, y nada se registra con
+  ese cliente.
+- **Un fallo al enviar un aviso no deshace la salida ni corta la promoción.** El código base no
+  capturaba la excepción del notificador: si el envío fallaba, la excepción salía de la salida
+  después de cobrar, y la promoción se cortaba en ese cliente. Ahora el servicio y `Promociones`
+  imprimen un aviso y siguen; la salida queda cobrada y los demás clientes reciben la promoción.
 
 ## Limitaciones conocidas
 
@@ -466,11 +473,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`, así que cambiar
   un formato de salida exige tocar esas clases. Los roles `Taquillero` y `Administrador`
   también dependen directamente de `ParqueaderoService`.
-- **El contrato de `Notificador` no se cumple.** Su Javadoc dice que la implementación absorbe los
-  fallos de envío, y ninguna lo hace: `NotificadorCorreo` solo imprime, y el servicio no captura
-  excepciones. Si una implementación lanza una excepción, esta sale de `registrarSalida`
-  hacia quien la llamó, después de cobrar y guardar la salida. En `Main` termina el programa.
-  Pendiente: decidir cómo reacciona el servicio y corregir el Javadoc.
 - **Solo se revisa el formato del correo.** `ana@dominio.invalido` se acepta: no se consulta si
   el dominio existe. El correo solo admite caracteres ASCII en su parte local y en el dominio.
 - **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
@@ -485,8 +487,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   usen `Main` y las pruebas, y eso toca `src/`.
 - **Las pruebas leen la consola.** Los casos comparan el texto impreso. Cambiar un espacio de un
   tiquete rompe un caso aunque la regla de negocio no cambie.
-- **Un fallo de envío corta la promoción.** `Promociones.enviar` no captura excepciones. Si el
-  envío a un cliente falla, los clientes siguientes no reciben la promoción.
 - **Un cliente con varios registros recibe varios correos.** La promoción se envía por registro, no
   por cliente. Ya existía en el código base.
 - **La identidad por objeto no sirve para una base de datos.** Una implementación persistente

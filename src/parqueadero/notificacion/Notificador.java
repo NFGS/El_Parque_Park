@@ -7,9 +7,10 @@ package parqueadero.notificacion;
 public interface Notificador {
 
     /**
-     * Envía un mensaje a un destinatario. Es un aviso de mejor esfuerzo: el adaptador registra
-     * y absorbe sus fallos de entrega, de modo que un fallo no impida ni deshaga la operación
-     * que lo originó, como una salida ya cobrada.
+     * Envía un mensaje a un destinatario. Es un aviso de mejor esfuerzo: un fallo de envío no
+     * puede impedir ni deshacer la operación que lo originó, como una salida ya cobrada. Si la
+     * implementación lanza una excepción de tiempo de ejecución, el servicio y las promociones
+     * la registran y siguen; un envío fallido a un cliente no corta los envíos siguientes.
      *
      * @param destino destino del mensaje, por ejemplo el correo del cliente; no nulo
      * @param asunto  asunto del mensaje
