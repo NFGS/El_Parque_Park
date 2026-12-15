@@ -93,7 +93,8 @@ public class ParqueaderoService {
             throw new IllegalArgumentException("El identificador del vehiculo es obligatorio");
         }
 
-        if (!esTipoSoportado(vehiculo.getTipo())) {
+        Vehiculo tipoCatalogo = buscarTipo(vehiculo.getTipo());
+        if (tipoCatalogo == null) {
             System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
             return;
         }
@@ -104,20 +105,22 @@ public class ParqueaderoService {
             return;
         }
 
-        int cupos = vehiculo.getCupoMaximo();
-
-        if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
-            System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
+        // El catálogo de tipos define el cupo y la tarifa; el vehículo que llega solo aporta
+        // su tipo y su identificador.
+        if (repositorio.contarActivosPorTipo(tipoCatalogo.getTipo())
+                >= tipoCatalogo.getCupoMaximo()) {
+            System.out.println("No hay cupo para " + tipoCatalogo.getTipo() + " ("
+                    + identificador + ")");
             System.out.println();
             return;
         }
 
         Registro registro = new Registro();
         registro.identificador = identificador;
-        registro.tipo = vehiculo.getTipo();
+        registro.tipo = tipoCatalogo.getTipo();
         registro.cliente = cliente;
         registro.horaEntrada = hora;
-        registro.tarifaPorHora = vehiculo.getTarifaPorHora();
+        registro.tarifaPorHora = tipoCatalogo.getTarifaPorHora();
         registro.activo = true;
         repositorio.guardar(registro);
 
@@ -213,12 +216,12 @@ public class ParqueaderoService {
         System.out.println();
     }
 
-    private boolean esTipoSoportado(String tipo) {
+    private Vehiculo buscarTipo(String tipo) {
         for (Vehiculo tipoCatalogo : tipos) {
             if (tipoCatalogo.getTipo().equals(tipo)) {
-                return true;
+                return tipoCatalogo;
             }
         }
-        return false;
+        return null;
     }
 }
