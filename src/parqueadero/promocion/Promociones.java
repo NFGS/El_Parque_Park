@@ -31,7 +31,7 @@ public class Promociones {
      */
     public void enviar(List<Registro> registros, String mensaje) {
         for (Registro registro : registros) {
-            String correo = registro.cliente.getCorreo();
+            String correo = registro.getCliente().getCorreo();
             if (correo != null) {
                 try {
                     notificador.enviar(correo, ASUNTO, mensaje);

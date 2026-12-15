@@ -56,8 +56,12 @@ public final class PruebaReporte {
     }
 
     private static void reporteSumaSoloRegistrosCerrados() {
-        Registro activo = registro("CARRO", 5000, true);
-        Registro cerrado = registro("CARRO", 8000, false);
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Registro activo = new Registro("ZZZ999", "CARRO", ana,
+                MontajePrueba.hora(8, 0), 4000);
+        Registro cerrado = new Registro("ABC123", "CARRO", ana,
+                MontajePrueba.hora(8, 0), 4000);
+        cerrado.registrarSalida(MontajePrueba.hora(10, 0), 8000, "EFECTIVO");
 
         String reporte = Afirmar.capturar(() -> new ReporteMensual().generar(
                 List.of(activo, cerrado), List.of(new Carro(""))));
@@ -98,13 +102,5 @@ public final class PruebaReporte {
                 "La camioneta JKL321 debe aparecer en el reporte");
         Afirmar.contieneLinea(reporte, "Ingresos:   $15.000",
                 "La camioneta JKL321 debe sumar $15.000 a los ingresos");
-    }
-
-    private static Registro registro(String tipo, double valor, boolean activo) {
-        Registro r = new Registro();
-        r.tipo = tipo;
-        r.valor = valor;
-        r.activo = activo;
-        return r;
     }
 }

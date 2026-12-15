@@ -108,6 +108,8 @@ Las pruebas cubren:
   rechaza y no ocupa cupo.
 - Catálogo de tipos: el cupo y la tarifa de una entrada salen del representante del tipo en el
   catálogo, no del vehículo que llega.
+- Registro: se crea activo con los datos de la entrada y se cierra con `registrarSalida`, que
+  guarda la hora de salida, el valor y el medio de pago.
 - Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir
   y en el tiquete. Un identificador nulo o en blanco, al entrar o al salir, se rechaza con
   excepción y no guarda nada.
@@ -366,6 +368,9 @@ nueva y su registro en `Main`.
   sola vez en el catálogo. Si el servicio y la caja usan ese mismo catálogo, cada referencia
   sale de un único contador y no se repite.
 - **Los registros se guardan por identidad de objeto.** `RepositorioMemoria` compara los registros por identidad, no por contenido. Así `guardar` agrega un registro nuevo o conserva los cambios de uno ya guardado, sin duplicarlo. `listar()` devuelve una copia de la lista. Un `equals` futuro en `Registro` no alteraría el almacén.
+- **`Registro` tiene los campos privados.** Se crea con los datos de la entrada y queda activo; se
+  cierra con `registrarSalida`, que guarda la hora de salida, el valor y el medio de pago. Las
+  demás clases solo leen por métodos, así que nadie cambia un registro por fuera del servicio.
 - **`Notificador.enviar` es un aviso de mejor esfuerzo: un fallo de envío no deshace el cobro
   ni corta la promoción.** El servicio llama al notificador después de cobrar y guardar la
   salida. `ParqueaderoService` y `Promociones` capturan una excepción de tiempo de ejecución de
@@ -472,9 +477,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   también dependen directamente de `ParqueaderoService`.
 - **Solo se revisa el formato del correo.** `ana@dominio.invalido` se acepta: no se consulta si
   el dominio existe. El correo solo admite caracteres ASCII en su parte local y en el dominio.
-- **`Registro` expone sus campos.** Los atributos son públicos, así que cualquier clase puede
-  cambiar un registro sin pasar por el servicio. El código no lo impide. Pendiente: campos privados
-  y acceso por métodos.
 - **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no
   el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo
   las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.

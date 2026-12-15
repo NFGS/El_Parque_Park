@@ -13,26 +13,26 @@ public class ImpresoraConsola implements ImpresoraTiquetes {
     @Override
     public void imprimirEntrada(Registro registro) {
         imprimirEncabezado("TIQUETE DE ENTRADA");
-        System.out.println("Vehiculo: " + registro.tipo + " " + registro.identificador);
-        System.out.println("Cliente:  " + registro.cliente.getNombre());
-        System.out.println("Entrada:  " + registro.horaEntrada.toLocalTime());
+        System.out.println("Vehiculo: " + registro.getTipo() + " " + registro.getIdentificador());
+        System.out.println("Cliente:  " + registro.getCliente().getNombre());
+        System.out.println("Entrada:  " + registro.getHoraEntrada().toLocalTime());
         System.out.println(SEPARADOR);
     }
 
     @Override
     public void imprimirSalida(Registro registro, long horas, String referencia) {
         imprimirEncabezado("TIQUETE DE SALIDA");
-        System.out.println("Vehiculo: " + registro.tipo + " " + registro.identificador);
-        System.out.println("Cliente:  " + registro.cliente.getNombre());
-        System.out.println("Entrada:  " + registro.horaEntrada.toLocalTime());
-        System.out.println("Salida:   " + registro.horaSalida.toLocalTime());
+        System.out.println("Vehiculo: " + registro.getTipo() + " " + registro.getIdentificador());
+        System.out.println("Cliente:  " + registro.getCliente().getNombre());
+        System.out.println("Entrada:  " + registro.getHoraEntrada().toLocalTime());
+        System.out.println("Salida:   " + registro.getHoraSalida().toLocalTime());
         System.out.println("Tiempo:   " + horas + " h");
-        if (registro.cliente.esMensualidad()) {
+        if (registro.getCliente().esMensualidad()) {
             System.out.println("Valor:    Mensualidad");
         } else {
-            System.out.println("Valor:    " + FormatoMoneda.pesos(registro.valor));
+            System.out.println("Valor:    " + FormatoMoneda.pesos(registro.getValor()));
         }
-        System.out.println("Pago:     " + registro.medioPago);
+        System.out.println("Pago:     " + registro.getMedioPago());
         if (referencia != null && !referencia.isEmpty()) {
             System.out.println("Ref.:     " + referencia);
         }

@@ -25,8 +25,8 @@ public class ReporteMensual {
     public void generar(List<Registro> registros, List<Vehiculo> tipos) {
         double ingresos = 0;
         for (Registro r : registros) {
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
+            if (!r.estaActivo()) {
+                ingresos = ingresos + r.getValor();
             }
         }
 
@@ -46,7 +46,7 @@ public class ReporteMensual {
     private int contarPorTipo(List<Registro> registros, String tipo) {
         int conteo = 0;
         for (Registro r : registros) {
-            if (tipo.equals(r.tipo)) {
+            if (tipo.equals(r.getTipo())) {
                 conteo++;
             }
         }

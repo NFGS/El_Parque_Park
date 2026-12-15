@@ -130,7 +130,7 @@ public final class PruebaCupos {
         Registro activa = montaje.repositorio().buscarActivo("MNO654");
         Afirmar.verdadero(activa != null,
                 "MNO654 debe quedar activa después de la salida de JKL321");
-        Afirmar.igual(MontajePrueba.hora(15, 40), activa.horaEntrada,
+        Afirmar.igual(MontajePrueba.hora(15, 40), activa.getHoraEntrada(),
                 "La camioneta activa debe ser la que entró a las 15:40");
         Afirmar.igual(1, montaje.repositorio().contarActivosPorTipo("CAMIONETA"),
                 "Solo una camioneta debe ocupar el cupo");

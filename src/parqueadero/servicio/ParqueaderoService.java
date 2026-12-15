@@ -115,13 +115,8 @@ public class ParqueaderoService {
             return;
         }
 
-        Registro registro = new Registro();
-        registro.identificador = identificador;
-        registro.tipo = tipoCatalogo.getTipo();
-        registro.cliente = cliente;
-        registro.horaEntrada = hora;
-        registro.tarifaPorHora = tipoCatalogo.getTarifaPorHora();
-        registro.activo = true;
+        Registro registro = new Registro(identificador, tipoCatalogo.getTipo(), cliente, hora,
+                tipoCatalogo.getTarifaPorHora());
         repositorio.guardar(registro);
 
         impresora.imprimirEntrada(registro);
@@ -155,17 +150,17 @@ public class ParqueaderoService {
             return;
         }
 
-        if (hora.isBefore(registro.horaEntrada)) {
+        if (hora.isBefore(registro.getHoraEntrada())) {
             System.out.println("La salida de " + clave + " es anterior a su entrada");
             System.out.println();
             return;
         }
 
-        long horas = CalculadoraPermanencia.calcularHoras(registro.horaEntrada, hora);
+        long horas = CalculadoraPermanencia.calcularHoras(registro.getHoraEntrada(), hora);
 
-        double valorBase = horas * registro.tarifaPorHora;
+        double valorBase = horas * registro.getTarifaPorHora();
 
-        double valor = registro.cliente.calcularValor(valorBase);
+        double valor = registro.getCliente().calcularValor(valorBase);
 
         MedioPago medioCatalogo = catalogoMedios.buscarPorCodigo(medioPago.getCodigo());
         if (medioCatalogo == null) {
@@ -177,27 +172,24 @@ public class ParqueaderoService {
         ResultadoPago pago = medioCatalogo.cobrar(valor);
         caja.acumular(medioCatalogo, pago.valor());
 
-        registro.cliente.pagar(pago.valor());
+        registro.getCliente().pagar(pago.valor());
 
-        registro.horaSalida = hora;
-        registro.valor = pago.valor();
-        registro.medioPago = medioCatalogo.getCodigo();
-        registro.activo = false;
+        registro.registrarSalida(hora, pago.valor(), medioCatalogo.getCodigo());
         // Guardar de nuevo persiste la salida en cualquier implementación.
         // En memoria no cambia nada: el repositorio ya contiene ese mismo objeto.
         repositorio.guardar(registro);
 
         impresora.imprimirSalida(registro, horas, pago.referencia());
 
-        if (registro.cliente.getCorreo() != null) {
+        if (registro.getCliente().getCorreo() != null) {
             try {
-                notificador.enviar(registro.cliente.getCorreo(), "Salida registrada",
-                        "Su vehiculo " + registro.identificador + " salio a las "
+                notificador.enviar(registro.getCliente().getCorreo(), "Salida registrada",
+                        "Su vehiculo " + registro.getIdentificador() + " salio a las "
                                 + hora.toLocalTime() + ".");
             } catch (RuntimeException e) {
                 // El aviso es de mejor esfuerzo: la salida ya está cobrada y guardada.
                 System.out.println("No se pudo enviar el aviso de salida a "
-                        + registro.cliente.getCorreo());
+                        + registro.getCliente().getCorreo());
             }
         }
         System.out.println();
