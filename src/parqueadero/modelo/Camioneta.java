@@ -1,5 +1,9 @@
 package parqueadero.modelo;
 
+/**
+ * Camioneta del parqueadero: se identifica por placa, con tarifa de $5.000 por
+ * hora o fracción y cupo de 1.
+ */
 public class Camioneta extends Vehiculo {
 
     private static final String TIPO = "CAMIONETA";

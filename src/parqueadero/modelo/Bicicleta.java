@@ -1,5 +1,9 @@
 package parqueadero.modelo;
 
+/**
+ * Bicicleta del parqueadero: se identifica por código de ficha, con tarifa de
+ * $500 por hora o fracción y cupo de 5.
+ */
 public class Bicicleta extends Vehiculo {
 
     private static final String TIPO = "BICICLETA";

@@ -119,8 +119,8 @@ Las pruebas cubren:
   catálogo, no del vehículo que llega. El servicio rechaza tipos repetidos y dependencias nulas.
 - Repositorio: guarda por identidad, no duplica el mismo objeto y `listar()` devuelve una copia.
 - Registro: se crea activo con los datos de la entrada, se cierra una sola vez con
-  `registrarSalida` y rechaza datos nulos o en blanco, tarifa o valor inválidos y una salida anterior
-  a la entrada.
+  `registrarSalida` y rechaza datos nulos o en blanco, tarifa o valor inválidos y una salida
+  anterior a la entrada.
 - Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir y
   en el tiquete; se quitan espacios, controles e invisibles, incluso fuera del BMP. Un identificador
   nulo o en blanco, al entrar o al salir, se rechaza con excepción y no guarda nada.
@@ -327,8 +327,8 @@ ya era una interfaz, sus campos tenían tipos concretos.
 - El constructor del servicio rechaza con `NullPointerException` las dependencias `null`.
 
 **Resultado.** Al sustituir el repositorio o el notificador por dobles de prueba, el servicio no
-cambia. Esa comprobación usó dobles escritos fuera del proyecto. El ensamblaje queda en un solo
-lugar, `Main`.
+cambia. Esa comprobación usó dobles escritos fuera del proyecto. En `src/`, el ensamblaje queda en
+un solo lugar, `Main`.
 
 ## Extensión: camioneta y Daviplata
 
@@ -423,9 +423,9 @@ nueva y su registro en `Main`.
   `Administrador` dependen de su clase concreta. Dividirlo por rol queda como trabajo posterior.
 - **Excepción o aviso.** `registrarEntrada` lanza una excepción solo cuando los datos son nulos o
   están en blanco, porque esos datos no deberían llegar al servicio. Los rechazos de negocio (tipo
-  no soportado, placa activa, cupo lleno, medio de pago no válido y salida de un vehículo ausente)
-  imprimen un aviso y no cambian nada. Quien llame al servicio debe tratar la excepción; hoy
-  `Taquillero` y `Main` no la capturan.
+  no soportado, placa activa, cupo lleno, medio de pago no válido, salida de un vehículo ausente y
+  salida anterior a la entrada) imprimen un aviso y no cambian nada. Quien llame al servicio debe
+  tratar la excepción; hoy `Taquillero` y `Main` no la capturan.
 - **Valores de cobro.** `ResultadoPago` lanza excepción si el valor es negativo o no es finito. Es
   un error del medio de pago, no un rechazo de negocio. La salida no se guarda ni se cobra, pero
   Nequi y Daviplata ya avanzaron su consecutivo.
@@ -541,6 +541,13 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   por cliente. Ya existía en el código base.
 - **La identidad por objeto no sirve para una base de datos.** Una implementación persistente
   necesitará un identificador en `Registro`.
+- **El reporte suma ingresos de registros cerrados de tipos fuera del catálogo.** El servicio no
+  permite registrar tipos ajenos, pero un repositorio sustituto con esos registros haría aparecer
+  su valor en `Ingresos` sin una línea de tipo que lo explique.
+- **La salida no es una transacción.** El cobro, la caja, el total del cliente, el cierre del
+  registro, el guardado y la impresión ocurren en secuencia. Si el guardado o la impresora lanzan
+  una excepción, el cobro ya pudo aplicarse o el registro quedar cerrado sin persistir. Con las
+  implementaciones actuales no ocurre; una persistencia real necesitará una unidad de trabajo.
 - **No es seguro con varios hilos.** Ninguna clase tiene sincronización; dos entradas simultáneas
   podrían superar el cupo.
 

@@ -34,7 +34,8 @@ public class ReporteMensual {
         for (Vehiculo tipo : tipos) {
             int conteo = contarPorTipo(registros, tipo.getTipo());
             if (conteo > 0) {
-                String linea = String.format(Locale.ROOT, "%-12s%s", tipo.getEtiquetaReporte() + ":", conteo);
+                String linea = String.format(Locale.ROOT, "%-12s%s",
+                        tipo.getEtiquetaReporte() + ":", conteo);
                 System.out.println(linea);
             }
         }

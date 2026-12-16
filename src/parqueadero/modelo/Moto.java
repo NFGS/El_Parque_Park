@@ -1,5 +1,9 @@
 package parqueadero.modelo;
 
+/**
+ * Moto del parqueadero: se identifica por placa, con tarifa de $2.000 por hora o
+ * fracción y cupo de 3.
+ */
 public class Moto extends Vehiculo {
 
     private static final String TIPO = "MOTO";
