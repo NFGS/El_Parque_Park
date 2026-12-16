@@ -32,6 +32,16 @@ public class Caja {
     }
 
     /**
+     * Indica si esta caja se construyó con el catálogo de medios indicado.
+     *
+     * @param catalogo catálogo de medios a comparar
+     * @return {@code true} si es el mismo catálogo con el que se construyó la caja
+     */
+    public boolean usaElCatalogo(CatalogoMedios catalogo) {
+        return catalogoMedios == catalogo;
+    }
+
+    /**
      * Suma un cobro al total de su medio de pago.
      *
      * @param medioPago medio con el que se cobró; debe pertenecer al catálogo de la caja

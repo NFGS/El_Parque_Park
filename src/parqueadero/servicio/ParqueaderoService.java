@@ -46,8 +46,9 @@ public class ParqueaderoService {
      * @param reporte        generador del reporte mensual
      * @param caja           caja que acumula y cierra los cobros; debe construirse con el
      *                       mismo catálogo de medios que recibe el servicio
-     * @throws IllegalArgumentException si el catálogo de tipos repite un tipo
-     * @throws NullPointerException si alguna dependencia es null
+     * @throws IllegalArgumentException si el catálogo de tipos repite un tipo o si la caja usa
+     *                                  otro catálogo de medios
+     * @throws NullPointerException     si alguna dependencia es null
      */
     public ParqueaderoService(List<Vehiculo> tipos, CatalogoMedios catalogoMedios,
             RepositorioRegistros repositorio, Notificador notificador, Promociones promociones,
@@ -68,6 +69,10 @@ public class ParqueaderoService {
         this.impresora = Objects.requireNonNull(impresora, "La impresora es obligatoria");
         this.reporte = Objects.requireNonNull(reporte, "El reporte es obligatorio");
         this.caja = Objects.requireNonNull(caja, "La caja es obligatoria");
+        if (!this.caja.usaElCatalogo(this.catalogoMedios)) {
+            throw new IllegalArgumentException(
+                    "La caja y el servicio deben usar el mismo catalogo de medios");
+        }
     }
 
     /**

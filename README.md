@@ -116,8 +116,8 @@ Las pruebas cubren:
 - Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se rechaza
   y no ocupa cupo.
 - Catálogo de tipos: el cupo y la tarifa de una entrada salen del representante del tipo en el
-  catálogo, no del vehículo que llega. El servicio rechaza tipos repetidos y dependencias nulas.
-- Repositorio: guarda por identidad, no duplica el mismo objeto y `listar()` devuelve una copia.
+  catálogo, no del vehículo que llega. El servicio rechaza tipos repetidos, dependencias nulas y
+  una caja con otro catálogo de medios.
 - Registro: se crea activo con los datos de la entrada, se cierra una sola vez con
   `registrarSalida` y rechaza datos nulos o en blanco, tarifa o valor inválidos y una salida
   anterior a la entrada.
@@ -392,8 +392,9 @@ nueva y su registro en `Main`.
   tipo nuevo exige su clase y una entrada en esta lista. En `Main`, los representantes son los
   vehículos del escenario y conservan su identificador, pero el servicio no lo usa: solo toma el
   tipo, el cupo, la tarifa y la etiqueta de cada representante.
-- **Los medios de pago se registran en `CatalogoMedios`.** Su orden define el orden de las líneas
-  del cierre, así que el cierre no depende del orden interno de un mapa.
+- **Los medios de pago se registran en `CatalogoMedios`.** Su orden define el orden de las
+  líneas del cierre, así que el cierre no depende del orden interno de un mapa. El constructor
+  del servicio exige que la caja se haya construido con ese mismo catálogo.
 - **Cada medio genera su propia referencia.** `Nequi` empieza en `NEQUI-1001` y `Daviplata` en
   `DAVIPLATA-2001`. El contador vive en la instancia del medio. Cada código aparece una sola vez en
   el catálogo. Si el servicio y la caja usan ese mismo catálogo, cada referencia sale de un único
@@ -506,12 +507,6 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Las referencias, los registros y la caja viven en memoria.** Al reiniciar, `Nequi` vuelve a
   `NEQUI-1001`, `Daviplata` vuelve a `DAVIPLATA-2001` y los vehículos activos desaparecen. El código
   base tampoco persistía datos.
-- **Caja y servicio deben usar el mismo `CatalogoMedios`.** La caja compara solo el código del
-  medio. Si ese código no está en su catálogo, lanza `IllegalArgumentException` después de que el
-  medio generó su referencia; la referencia se consume y el vehículo sigue activo. Si el catálogo de
-  la caja tiene el mismo código con otra instancia, la caja no lo detecta: el cobro sale del
-  catálogo del servicio y el cierre imprime las etiquetas de la caja. Ningún constructor comprueba
-  esa coincidencia.
 - **El servicio depende de clases concretas.** `ParqueaderoService` usa directamente `Caja`,
   `Promociones`, `ReporteMensual` y `CatalogoMedios`, que no tienen interfaz. `Caja`,
   `Promociones`, `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`

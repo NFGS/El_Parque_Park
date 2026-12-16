@@ -29,6 +29,8 @@ public final class PruebaServicio {
         System.out.println("OK: el servicio rechaza dos tipos de vehículo repetidos");
         rechazaDependenciaNula();
         System.out.println("OK: el servicio rechaza una dependencia nula");
+        rechazaCatalogoDistintoEnLaCaja();
+        System.out.println("OK: el servicio rechaza una caja con otro catálogo de medios");
     }
 
     private static ParqueaderoService servicio(List<Vehiculo> tipos, CatalogoMedios medios,
@@ -48,6 +50,17 @@ public final class PruebaServicio {
         Afirmar.lanza(IllegalArgumentException.class,
                 () -> servicio(repetidos, medios, new RepositorioMemoria()),
                 "Dos tipos CARRO en el catálogo deben rechazarse");
+    }
+
+    private static void rechazaCatalogoDistintoEnLaCaja() {
+        CatalogoMedios mediosServicio = new CatalogoMedios(List.of(new Efectivo()));
+        CatalogoMedios mediosCaja = new CatalogoMedios(List.of(new Efectivo()));
+        Notificador notificador = new MontajePrueba.NotificadorPrueba();
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> new ParqueaderoService(List.of(new Carro("AAA111")), mediosServicio,
+                        new RepositorioMemoria(), notificador, new Promociones(notificador),
+                        new ImpresoraConsola(), new ReporteMensual(), new Caja(mediosCaja)),
+                "La caja debe construirse con el mismo catálogo de medios del servicio");
     }
 
     private static void rechazaDependenciaNula() {
