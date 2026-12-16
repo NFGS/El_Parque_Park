@@ -34,15 +34,19 @@ public abstract class Cliente {
      * Registra el valor pagado por el cliente en su total pagado.
      *
      * @param valor valor pagado en el evento, en pesos enteros
+     * @throws IllegalArgumentException si el valor es negativo o no es finito
      */
     public final void pagar(double valor) {
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new IllegalArgumentException("El valor pagado debe ser finito y no negativo");
+        }
         totalPagado = totalPagado + valor;
     }
 
     /**
      * Calcula el valor a cobrar según las condiciones del cliente.
-     * Invariante: toda variante que devuelva 0 debe reportar
-     * {@code esMensualidad() == true}.
+     * Invariante: una variante que cobre siempre 0, aun con un valor base positivo (como la
+     * mensualidad), reporta {@code esMensualidad() == true}.
      *
      * @param valorBase valor calculado por el parqueadero antes de aplicar las
      *                 condiciones del cliente

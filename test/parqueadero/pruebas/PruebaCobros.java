@@ -43,6 +43,9 @@ public final class PruebaCobros {
         valorNoFiniteONegativoSeRechaza();
         System.out.println(
                 "OK: un valor NaN, infinito o negativo no se acepta como cobro");
+        pagoConValorInvalidoSeRechaza();
+        System.out.println(
+                "OK: un pago negativo o no finito se rechaza sin cambiar el total");
         dosBicicletasDeEstudianteConTarjetaCuadranElCierre();
         System.out.println(
                 "OK: dos bicicletas de estudiante con tarjeta cuadran el cierre en $928");
@@ -148,6 +151,16 @@ public final class PruebaCobros {
                 "Un valor infinito no es un cobro: el resultado debe rechazarlo");
         Afirmar.lanza(IllegalArgumentException.class, () -> new ResultadoPago(-1.0, ""),
                 "Un cobro negativo no existe: el resultado debe rechazarlo");
+    }
+
+    private static void pagoConValorInvalidoSeRechaza() {
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Afirmar.lanza(IllegalArgumentException.class, () -> ana.pagar(-1),
+                "Un pago negativo no debe sumarse al total del cliente");
+        Afirmar.lanza(IllegalArgumentException.class, () -> ana.pagar(Double.NaN),
+                "Un pago no finito no debe sumarse al total del cliente");
+        Afirmar.igual(0.0, ana.getTotalPagado(),
+                "Un pago rechazado no debe cambiar el total del cliente");
     }
 
     private static void dosBicicletasDeEstudianteConTarjetaCuadranElCierre() {

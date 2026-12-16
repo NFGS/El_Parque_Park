@@ -1,9 +1,14 @@
 package parqueadero.pruebas;
 
+import java.util.List;
+
+import parqueadero.caja.Caja;
 import parqueadero.modelo.Camioneta;
 import parqueadero.modelo.Carro;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteEstandar;
+import parqueadero.pago.CatalogoMedios;
+import parqueadero.pago.Efectivo;
 import parqueadero.pruebas.MontajePrueba.Montaje;
 
 /**
@@ -21,6 +26,9 @@ public final class PruebaCierre {
         cierreMuestraDaviplataSoloConCobros();
         System.out.println(
                 "OK: el cierre muestra Daviplata solo cuando hay cobros con ese medio");
+        cajaRechazaValoresInvalidos();
+        System.out.println(
+                "OK: la caja rechaza un medio nulo y un valor negativo o no finito");
     }
 
     private static void cierreReiniciaLosTotales() {
@@ -40,6 +48,17 @@ public final class PruebaCierre {
                 "El segundo cierre, sin cobros nuevos, debe mostrar total de $0");
         Afirmar.noContiene(segundoCierre, "Efectivo:",
                 "El segundo cierre no debe repetir la línea de Efectivo");
+    }
+
+    private static void cajaRechazaValoresInvalidos() {
+        Caja caja = new Caja(new CatalogoMedios(List.of(new Efectivo())));
+        Afirmar.lanza(NullPointerException.class, () -> caja.acumular(null, 100),
+                "Un medio nulo no debe acumularse en la caja");
+        Afirmar.lanza(IllegalArgumentException.class, () -> caja.acumular(new Efectivo(), -1),
+                "Un valor negativo no debe acumularse en la caja");
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> caja.acumular(new Efectivo(), Double.NaN),
+                "Un valor no finito no debe acumularse en la caja");
     }
 
     private static void cierreMuestraDaviplataSoloConCobros() {

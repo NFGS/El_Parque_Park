@@ -37,9 +37,15 @@ public class Caja {
      * @param medioPago medio con el que se cobró; debe pertenecer al catálogo de la caja
      * @param valor     monto cobrado en pesos enteros, tal como lo devuelve
      *                  {@code ResultadoPago.valor()}
-     * @throws IllegalArgumentException si el medio no pertenece al catálogo de la caja
+     * @throws IllegalArgumentException si el medio no pertenece al catálogo de la caja o el
+     *                                  valor es negativo o no es finito
+     * @throws NullPointerException     si el medio de pago es null
      */
     public void acumular(MedioPago medioPago, double valor) {
+        Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new IllegalArgumentException("El valor cobrado debe ser finito y no negativo");
+        }
         String codigo = medioPago.getCodigo();
         if (catalogoMedios.buscarPorCodigo(codigo) == null) {
             throw new IllegalArgumentException(
