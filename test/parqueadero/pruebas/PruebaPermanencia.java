@@ -23,6 +23,12 @@ public final class PruebaPermanencia {
         System.out.println("OK: 0 minutos cobran 0 horas");
         dosHorasYVeinteMinutosCuestanTresHoras();
         System.out.println("OK: 2 h 20 min cobran 3 horas");
+        treintaSegundosCuestanUnaHora();
+        System.out.println("OK: 30 segundos cobran 1 hora");
+        unaHoraYMediaCuestaDosHoras();
+        System.out.println("OK: 1 h 30 s cobran 2 horas");
+        unNanosegundoDeMasCuestaUnaHora();
+        System.out.println("OK: 1 h y 1 ns cobran 2 horas");
         salidaAnteriorALaEntradaLanza();
         System.out.println("OK: una salida anterior a la entrada lanza IllegalArgumentException");
         salidaUnSegundoAntesEsAnterior();
@@ -52,6 +58,27 @@ public final class PruebaPermanencia {
         Afirmar.igual(3L, CalculadoraPermanencia.calcularHoras(
                 MontajePrueba.hora(8, 0), MontajePrueba.hora(10, 20)),
                 "2 h 20 min deben cobrar 3 horas");
+    }
+
+    private static void treintaSegundosCuestanUnaHora() {
+        Afirmar.igual(1L, CalculadoraPermanencia.calcularHoras(
+                LocalDateTime.of(2026, 11, 27, 8, 0, 0),
+                LocalDateTime.of(2026, 11, 27, 8, 0, 30)),
+                "30 segundos son fracción de hora y deben cobrar 1 hora");
+    }
+
+    private static void unaHoraYMediaCuestaDosHoras() {
+        Afirmar.igual(2L, CalculadoraPermanencia.calcularHoras(
+                LocalDateTime.of(2026, 11, 27, 8, 0, 0),
+                LocalDateTime.of(2026, 11, 27, 9, 0, 30)),
+                "1 h 30 s deben cobrar 2 horas");
+    }
+
+    private static void unNanosegundoDeMasCuestaUnaHora() {
+        Afirmar.igual(2L, CalculadoraPermanencia.calcularHoras(
+                LocalDateTime.of(2026, 11, 27, 8, 0, 0),
+                LocalDateTime.of(2026, 11, 27, 9, 0, 0, 1)),
+                "1 h y 1 ns deben cobrar 2 horas");
     }
 
     private static void salidaAnteriorALaEntradaLanza() {

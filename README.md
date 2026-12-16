@@ -136,8 +136,8 @@ Las pruebas cubren:
 - Redondeo por cobro: un medio peso sube (463,5 pasa a 464; 0,5 pasa a 1), y el cierre, el reporte y
   el total del cliente suman los cobros redondeados.
 - Descuento de 10 % para estudiantes.
-- Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se cobran
-  como 3 h, y 1 h 01 min como 2 h.
+- Tarifas por tipo de vehículo: cada tipo cobra su tarifa por hora o fracción. 2 h 20 min se
+  cobran como 3 h, 1 h 01 min como 2 h, y 30 minutos o 1 segundo de más ya cuentan como una hora.
 - Mensualidad: el cliente no paga por evento, y el cierre de caja muestra `Efectivo: $0` cuando ese
   es el único cobro en efectivo.
 - Cierre de caja: solo aparecen los medios con cobros. Después de un cierre, el siguiente no repite
@@ -464,6 +464,10 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   Daviplata no existe en el código base. Antes de este cambio, una salida anterior con Daviplata
   también consumía `DAVIPLATA-2001`. Ahora el servicio imprime
   `La salida de <identificador> es anterior a su entrada`, y el vehículo sigue activo.
+- **La fracción de hora cuenta completa, también en segundos.** El código base truncaba los
+  segundos con `Duration.toMinutes()`: una permanencia de 1 h 00 min 30 s cobraba 1 h. Ahora
+  cobra 2 h, como dice la regla de hora o fracción. El escenario no cambia porque todas sus
+  permanencias tienen los segundos en cero.
 - **Un correo vacío o en blanco se trata como cliente sin correo.** El código base enviaba el aviso
   de salida y las promociones a esa dirección, aunque estuviera vacía o solo tuviera espacios. Ahora
   el cliente no recibe avisos.
