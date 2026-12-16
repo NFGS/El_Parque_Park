@@ -13,7 +13,9 @@ frameworks ni librerías externas.
 
 - JDK 21 o superior.
 - `javac` y `java` disponibles en el `PATH`.
-- Bash para ejecutar los scripts de verificación y de pruebas.
+- Bash 4.4 o superior para los scripts.
+- En Linux: GNU `grep` con soporte de PCRE (`grep -P`), `awk`, `realpath` de GNU coreutils y un
+  locale UTF-8 (el script de pruebas fija `LC_ALL=C.UTF-8`).
 
 ## Estructura del proyecto
 
@@ -75,7 +77,8 @@ Daviplata. Con el escenario completo, esa comparación termina con código 1:
 
 Se acepta un solo argumento. Con más de uno, o con un argumento vacío, el script termina con código
 2 sin compilar. Tampoco acepta como referencia `salida-actual.txt` ni un archivo dentro de `out/`
-(ni un enlace a ellos), porque el script sobrescribe esos archivos antes de comparar.
+(ni un enlace a ellos), porque el script sobrescribe esos archivos antes de comparar. Si
+`salida-actual.txt` o `out` son enlaces simbólicos, también termina con código 2 sin escribir.
 
 Si la salida coincide, el script muestra `OK: la salida coincide con <archivo>` y termina con código
 0. Si hay diferencias, muestra el `diff` y termina con código 1. Si el archivo de referencia no

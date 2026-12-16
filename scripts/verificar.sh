@@ -17,6 +17,14 @@ if [ "$real" = "$(realpath -m -- salida-actual.txt)" ] \
   echo "error: la referencia no puede ser salida-actual.txt ni estar en out/: '$ORACULO'" >&2
   exit 2
 fi
+if [ -L out ]; then
+  echo "error: out no puede ser un enlace simbolico" >&2
+  exit 2
+fi
+if [ -L salida-actual.txt ]; then
+  echo "error: salida-actual.txt no puede ser un enlace simbolico" >&2
+  exit 2
+fi
 rm -rf out
 mkdir -p out
 javac --release 21 -Xlint:all -Werror -d out $(find src -name "*.java")
