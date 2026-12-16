@@ -57,8 +57,15 @@ public final class PruebaReporte {
 
     private static void reporteSumaSoloRegistrosCerrados() {
         Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        // Un registro activo real siempre vale 0. Se simula uno con valor para comprobar que
+        // el reporte filtra por estado y no confía solo en que el activo no tenga cobro.
         Registro activo = new Registro("ZZZ999", "CARRO", ana,
-                MontajePrueba.hora(8, 0), 4000);
+                MontajePrueba.hora(8, 0), 4000) {
+            @Override
+            public double getValor() {
+                return 5000;
+            }
+        };
         Registro cerrado = new Registro("ABC123", "CARRO", ana,
                 MontajePrueba.hora(8, 0), 4000);
         cerrado.registrarSalida(MontajePrueba.hora(10, 0), 8000, "EFECTIVO");
