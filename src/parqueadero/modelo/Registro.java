@@ -1,6 +1,7 @@
 package parqueadero.modelo;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Datos de la entrada y la salida de un vehículo. Se crea activo al entrar y se cierra con
@@ -26,26 +27,39 @@ public class Registro {
      * @param cliente       cliente que paga la permanencia
      * @param horaEntrada   momento de la entrada
      * @param tarifaPorHora tarifa pactada al ingreso
+     * @throws NullPointerException si el identificador, el tipo, el cliente o la hora son null
      */
     public Registro(String identificador, String tipo, Cliente cliente,
             LocalDateTime horaEntrada, double tarifaPorHora) {
-        this.identificador = identificador;
-        this.tipo = tipo;
-        this.cliente = cliente;
-        this.horaEntrada = horaEntrada;
+        this.identificador = Objects.requireNonNull(identificador,
+                "El identificador es obligatorio");
+        this.tipo = Objects.requireNonNull(tipo, "El tipo es obligatorio");
+        this.cliente = Objects.requireNonNull(cliente, "El cliente es obligatorio");
+        this.horaEntrada = Objects.requireNonNull(horaEntrada, "La hora de entrada es obligatoria");
         this.tarifaPorHora = tarifaPorHora;
         this.activo = true;
     }
 
     /**
      * Registra la salida: guarda la hora, el valor cobrado y el medio de pago, y cierra el
-     * registro.
+     * registro. Un registro cerrado no se puede cerrar otra vez.
      *
      * @param horaSalida momento de la salida
      * @param valor      valor cobrado, ya redondeado a pesos
      * @param medioPago  código del medio de pago
+     * @throws IllegalStateException    si el registro ya está cerrado
+     * @throws NullPointerException     si la hora de salida o el medio de pago son null
+     * @throws IllegalArgumentException si el valor es negativo o no es finito
      */
     public void registrarSalida(LocalDateTime horaSalida, double valor, String medioPago) {
+        if (!activo) {
+            throw new IllegalStateException("El registro ya esta cerrado");
+        }
+        Objects.requireNonNull(horaSalida, "La hora de salida es obligatoria");
+        Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new IllegalArgumentException("El valor cobrado debe ser finito y no negativo");
+        }
         this.horaSalida = horaSalida;
         this.valor = valor;
         this.medioPago = medioPago;

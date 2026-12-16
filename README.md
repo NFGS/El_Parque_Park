@@ -113,8 +113,8 @@ Las pruebas cubren:
   y no ocupa cupo.
 - Catálogo de tipos: el cupo y la tarifa de una entrada salen del representante del tipo en el
   catálogo, no del vehículo que llega.
-- Registro: se crea activo con los datos de la entrada y se cierra con `registrarSalida`, que guarda
-  la hora de salida, el valor y el medio de pago.
+- Registro: se crea activo con los datos de la entrada, se cierra una sola vez con
+  `registrarSalida` y rechaza datos nulos o valores inválidos.
 - Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir y
   en el tiquete. Un identificador nulo o en blanco, al entrar o al salir, se rechaza con excepción y
   no guarda nada.
@@ -393,8 +393,9 @@ nueva y su registro en `Main`.
   uno ya guardado, sin duplicarlo. `listar()` devuelve una copia de la lista. Un `equals` futuro en
   `Registro` no alteraría el almacén.
 - **`Registro` tiene los campos privados.** Se crea con los datos de la entrada y queda activo; se
-  cierra con `registrarSalida`, que guarda la hora de salida, el valor y el medio de pago. Las demás
-  clases solo leen por métodos, así que nadie cambia un registro por fuera del servicio.
+  cierra con `registrarSalida`, que guarda la hora de salida, el valor y el medio de pago. El
+  registro rechaza datos nulos o inválidos y no se puede cerrar dos veces. Las demás clases leen
+  por métodos; en `src/`, solo `ParqueaderoService` llama a `registrarSalida`.
 - **`Notificador.enviar` es un aviso de mejor esfuerzo: un fallo de envío no deshace el cobro ni
   corta la promoción.** El servicio llama al notificador después de cobrar y guardar la salida.
   `ParqueaderoService` y `Promociones` capturan una excepción de tiempo de ejecución de la
