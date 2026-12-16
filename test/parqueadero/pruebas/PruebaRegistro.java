@@ -26,6 +26,10 @@ public final class PruebaRegistro {
         System.out.println("OK: registrarSalida rechaza hora nula, medio nulo o valor inválido");
         constructorConDatosNulosSeRechaza();
         System.out.println("OK: el constructor rechaza identificador, tipo, cliente o hora nulos");
+        constructorRechazaBlancosYTarifaInvalida();
+        System.out.println("OK: el constructor rechaza blancos y tarifa inválida");
+        salidaAnteriorALaEntradaSeRechaza();
+        System.out.println("OK: registrarSalida rechaza una salida anterior a la entrada");
     }
 
     private static Registro nuevo() {
@@ -82,6 +86,32 @@ public final class PruebaRegistro {
         Afirmar.verdadero(registro.estaActivo(), "Tras datos inválidos el registro sigue activo");
         Afirmar.igual(null, registro.getHoraSalida(),
                 "Tras datos inválidos no debe quedar hora de salida");
+    }
+
+    private static void constructorRechazaBlancosYTarifaInvalida() {
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        LocalDateTime hora = MontajePrueba.hora(8, 0);
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> new Registro("   ", "CARRO", ana, hora, 4000),
+                "El identificador en blanco debe rechazarse");
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> new Registro("ABC123", "  ", ana, hora, 4000),
+                "El tipo en blanco debe rechazarse");
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> new Registro("ABC123", "CARRO", ana, hora, -1),
+                "La tarifa negativa debe rechazarse");
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> new Registro("ABC123", "CARRO", ana, hora, Double.NaN),
+                "La tarifa no finita debe rechazarse");
+    }
+
+    private static void salidaAnteriorALaEntradaSeRechaza() {
+        Registro registro = nuevo();
+        Afirmar.lanza(IllegalArgumentException.class,
+                () -> registro.registrarSalida(MontajePrueba.hora(7, 59), 100, "EFECTIVO"),
+                "La salida anterior a la entrada debe rechazarse");
+        Afirmar.verdadero(registro.estaActivo(),
+                "Tras una salida rechazada el registro debe seguir activo");
     }
 
     private static void constructorConDatosNulosSeRechaza() {

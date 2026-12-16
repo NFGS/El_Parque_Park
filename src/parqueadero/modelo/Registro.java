@@ -27,15 +27,26 @@ public class Registro {
      * @param cliente       cliente que paga la permanencia
      * @param horaEntrada   momento de la entrada
      * @param tarifaPorHora tarifa pactada al ingreso
-     * @throws NullPointerException si el identificador, el tipo, el cliente o la hora son null
+     * @throws NullPointerException     si el identificador, el tipo, el cliente o la hora son null
+     * @throws IllegalArgumentException si el identificador o el tipo están en blanco, o si la
+     *                                  tarifa es negativa o no es finita
      */
     public Registro(String identificador, String tipo, Cliente cliente,
             LocalDateTime horaEntrada, double tarifaPorHora) {
         this.identificador = Objects.requireNonNull(identificador,
                 "El identificador es obligatorio");
+        if (identificador.isBlank()) {
+            throw new IllegalArgumentException("El identificador no puede estar en blanco");
+        }
         this.tipo = Objects.requireNonNull(tipo, "El tipo es obligatorio");
+        if (tipo.isBlank()) {
+            throw new IllegalArgumentException("El tipo no puede estar en blanco");
+        }
         this.cliente = Objects.requireNonNull(cliente, "El cliente es obligatorio");
         this.horaEntrada = Objects.requireNonNull(horaEntrada, "La hora de entrada es obligatoria");
+        if (!Double.isFinite(tarifaPorHora) || tarifaPorHora < 0) {
+            throw new IllegalArgumentException("La tarifa debe ser finita y no negativa");
+        }
         this.tarifaPorHora = tarifaPorHora;
         this.activo = true;
     }
@@ -49,7 +60,8 @@ public class Registro {
      * @param medioPago  código del medio de pago
      * @throws IllegalStateException    si el registro ya está cerrado
      * @throws NullPointerException     si la hora de salida o el medio de pago son null
-     * @throws IllegalArgumentException si el valor es negativo o no es finito
+     * @throws IllegalArgumentException si la salida es anterior a la entrada, o si el valor es
+     *                                  negativo o no es finito
      */
     public void registrarSalida(LocalDateTime horaSalida, double valor, String medioPago) {
         if (!activo) {
@@ -57,6 +69,9 @@ public class Registro {
         }
         Objects.requireNonNull(horaSalida, "La hora de salida es obligatoria");
         Objects.requireNonNull(medioPago, "El medio de pago es obligatorio");
+        if (horaSalida.isBefore(horaEntrada)) {
+            throw new IllegalArgumentException("La salida no puede ser anterior a la entrada");
+        }
         if (!Double.isFinite(valor) || valor < 0) {
             throw new IllegalArgumentException("El valor cobrado debe ser finito y no negativo");
         }
