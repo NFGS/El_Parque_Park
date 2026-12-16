@@ -132,6 +132,8 @@ Las pruebas cubren:
   el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin
   cobro.
 - Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
+- Catálogo de medios: rechaza la lista vacía y los códigos nulos, en blanco o repetidos, y
+  conserva el orden del cierre.
 - Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
 - Redondeo por cobro: un medio peso sube (463,5 pasa a 464; 0,5 pasa a 1), y el cierre, el reporte y
   el total del cliente suman los cobros redondeados.

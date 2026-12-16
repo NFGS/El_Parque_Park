@@ -2,6 +2,7 @@ package parqueadero.pago;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -16,16 +17,25 @@ public final class CatalogoMedios {
      * Crea el catálogo con los medios aceptados.
      *
      * @param medios medios de pago en el orden del cierre de caja
-     * @throws IllegalArgumentException si dos medios comparten código
-     * @throws NullPointerException si la lista o alguno de sus medios es null
+     * @throws IllegalArgumentException si la lista está vacía, si un código está en blanco o
+     *                                  si dos medios comparten código
+     * @throws NullPointerException     si la lista, alguno de sus medios o un código es null
      */
     public CatalogoMedios(List<MedioPago> medios) {
         this.medios = List.copyOf(medios);
+        if (this.medios.isEmpty()) {
+            throw new IllegalArgumentException("El catalogo de medios no puede estar vacio");
+        }
         Set<String> codigosVistos = new HashSet<>();
         for (MedioPago medio : this.medios) {
-            if (!codigosVistos.add(medio.getCodigo())) {
+            String codigo = Objects.requireNonNull(medio.getCodigo(),
+                    "El codigo del medio es obligatorio");
+            if (codigo.isBlank()) {
+                throw new IllegalArgumentException("El codigo del medio no puede estar vacio");
+            }
+            if (!codigosVistos.add(codigo)) {
                 throw new IllegalArgumentException(
-                        "Medio de pago duplicado en el catalogo: " + medio.getCodigo());
+                        "Medio de pago duplicado en el catalogo: " + codigo);
             }
         }
     }
