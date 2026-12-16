@@ -13,8 +13,6 @@ public abstract class Cliente {
             "[A-Za-z0-9_%+-]+(?:\\.[A-Za-z0-9_%+-]+)*"
                     + "@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{2,}");
 
-    private static final Pattern IGNORABLE = Pattern.compile("[\\p{IsWhite_Space}\\p{Cc}\\p{Cf}]");
-
     private final String nombre;
     private final String correo;
     private double totalPagado;
@@ -112,22 +110,34 @@ public abstract class Cliente {
 
     /**
      * Quita del inicio y del final los espacios, los caracteres de control y los invisibles, los
-     * mismos que la placa trata como espacio. No toca el interior. Recorre los extremos una vez,
-     * sin expresiones regulares, para que un texto muy largo no dispare el tiempo.
+     * mismos que la placa trata como espacio. No toca el interior. Recorre los extremos una vez
+     * por puntos de código, para que un texto muy largo no dispare el tiempo.
      */
     private static String recortarIgnorables(String texto) {
         int inicio = 0;
         int fin = texto.length();
-        while (inicio < fin && esIgnorable(texto.charAt(inicio))) {
-            inicio++;
+        while (inicio < fin) {
+            int punto = texto.codePointAt(inicio);
+            if (!esIgnorable(punto)) {
+                break;
+            }
+            inicio += Character.charCount(punto);
         }
-        while (fin > inicio && esIgnorable(texto.charAt(fin - 1))) {
-            fin--;
+        while (fin > inicio) {
+            int punto = texto.codePointBefore(fin);
+            if (!esIgnorable(punto)) {
+                break;
+            }
+            fin -= Character.charCount(punto);
         }
         return texto.substring(inicio, fin);
     }
 
-    private static boolean esIgnorable(char caracter) {
-        return IGNORABLE.matcher(String.valueOf(caracter)).matches();
+    private static boolean esIgnorable(int puntoCodigo) {
+        int tipo = Character.getType(puntoCodigo);
+        return Character.isWhitespace(puntoCodigo)
+                || Character.isSpaceChar(puntoCodigo)
+                || tipo == Character.CONTROL
+                || tipo == Character.FORMAT;
     }
 }

@@ -24,14 +24,18 @@ public final class PruebaCorreos {
         System.out.println("OK: un correo con guiones en el dominio se acepta");
         bordesInvisiblesSeRecortan();
         System.out.println("OK: los caracteres invisibles al inicio y al final se recortan");
+        invisibleSuplementarioSeRecorta();
+        System.out.println("OK: un invisible fuera del BMP también se recorta en los bordes");
         espacioNoSeparableAlFinalSeRecorta();
         System.out.println("OK: un espacio no separable al final se recorta");
         bordesSoloIgnorablesEquivaleASinCorreo();
         System.out.println("OK: un correo con solo caracteres ignorables no tiene correo");
         correoVacioOEnBlancoSigueSinCorreo();
         System.out.println("OK: un correo vacío o en blanco sigue sin correo");
+        correoDeLongitudLimiteSeAcepta();
+        System.out.println("OK: un correo de 254 caracteres se acepta");
         correoLargoSeRechaza();
-        System.out.println("OK: un correo de más de 254 caracteres se rechaza");
+        System.out.println("OK: un correo de 255 caracteres se rechaza");
     }
 
     private static void correoSeRecortaAlInicioYAlFinal() {
@@ -92,10 +96,23 @@ public final class PruebaCorreos {
                 "Un correo en blanco debe tratarse como ausencia de correo");
     }
 
+    private static void invisibleSuplementarioSeRecorta() {
+        String invisible = new String(Character.toChars(0xE0001));
+        Afirmar.igual("ana@correo.com", new ClienteEstandar("Ana Gomez",
+                invisible + "ana@correo.com" + invisible).getCorreo(),
+                "Un carácter de formato fuera del BMP también se recorta en los bordes");
+    }
+
+    private static void correoDeLongitudLimiteSeAcepta() {
+        String limite = "a".repeat(254 - "@correo.com".length()) + "@correo.com";
+        Afirmar.igual(limite, new ClienteEstandar("Ana Gomez", limite).getCorreo(),
+                "Un correo de 254 caracteres está en el límite y se acepta");
+    }
+
     private static void correoLargoSeRechaza() {
-        String largo = "a".repeat(245) + "@correo.com";
+        String largo = "a".repeat(255 - "@correo.com".length()) + "@correo.com";
         Afirmar.lanza(IllegalArgumentException.class,
                 () -> new ClienteEstandar("Ana Gomez", largo),
-                "Un correo de 256 caracteres supera el límite y debe rechazarse");
+                "Un correo de 255 caracteres supera el límite y debe rechazarse");
     }
 }

@@ -146,8 +146,8 @@ Las pruebas cubren:
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo vacío o
   en blanco cuenta como ausencia de correo. Si el notificador lanza una excepción, la salida queda
   cobrada y los demás clientes reciben la promoción.
-- Correos: se recortan los espacios al inicio y al final; un formato inválido se rechaza al crear el
-  cliente.
+- Correos: se recortan espacios, controles e invisibles al inicio y al final; un formato
+  inválido o un correo de más de 254 caracteres se rechaza al crear el cliente.
 - Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y
   `lanza` fallan cuando la condición no se cumple. `contieneLinea` compara la línea completa, así
   que un monto no acepta otro que solo empieza igual.
