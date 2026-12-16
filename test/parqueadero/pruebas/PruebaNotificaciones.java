@@ -33,6 +33,8 @@ public final class PruebaNotificaciones {
         System.out.println("OK: si el aviso de salida falla, la salida queda cobrada");
         promocionConFalloNoCortaLosDemas();
         System.out.println("OK: si la promoción falla para un cliente, los demás la reciben");
+        clienteConVariosRegistrosRecibeVariasPromociones();
+        System.out.println("OK: un cliente con dos registros recibe dos correos de promoción");
     }
 
     private static void salidaAvisaSoloACuentasConCorreo() {
@@ -140,6 +142,21 @@ public final class PruebaNotificaciones {
         String cierre = Afirmar.capturar(() -> montaje.administrador().cerrarCaja());
         Afirmar.contieneLinea(cierre, "Efectivo: $4.000",
                 "El cobro de la salida debe llegar a la caja aunque falle el aviso");
+    }
+
+    private static void clienteConVariosRegistrosRecibeVariasPromociones() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", "ana@correo.com");
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(8, 0)));
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Moto("XYZ98F"), ana, MontajePrueba.hora(8, 5)));
+
+        Afirmar.capturar(() -> montaje.administrador().enviarCorreoPromocional(
+                "Mensaje de prueba"));
+
+        Afirmar.igual(2, montaje.notificador().enviados().size(),
+                "Un cliente con dos registros recibe un correo promocional por cada uno");
     }
 
     private static void promocionConFalloNoCortaLosDemas() {

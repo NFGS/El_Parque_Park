@@ -101,10 +101,11 @@ está definido y no se llama desde su clase. Las pruebas no usan frameworks. Cad
 pasa, la clase imprime una línea `OK:` con la descripción del caso. Cuando una comprobación falla,
 el `AssertionError` sale sin capturar y el script termina con código distinto de cero.
 
-Cada caso de negocio arma su propio parqueadero con `MontajePrueba`, que usa las mismas clases que
-`Main`. Solo cambia el comportamiento del notificador: guarda los correos en memoria en lugar de
-imprimirlos. Como cada caso empieza con consecutivos y registros nuevos, el resultado no depende del
-orden de los casos.
+Los casos de negocio que usan el servicio arman su propio parqueadero con `MontajePrueba`, que usa
+las mismas clases que `Main`. Solo cambia el comportamiento del notificador: guarda los correos en
+memoria en lugar de imprimirlos. Las pruebas de clases sueltas (permanencia, correo, registro,
+repositorio, catálogos y aserciones) no pasan por el servicio. Como cada caso empieza con
+consecutivos y registros nuevos, el resultado no depende del orden de los casos.
 
 Las pruebas cubren:
 
@@ -115,12 +116,14 @@ Las pruebas cubren:
 - Placa activa: una segunda entrada de la misma placa, también con otro tipo de vehículo, se rechaza
   y no ocupa cupo.
 - Catálogo de tipos: el cupo y la tarifa de una entrada salen del representante del tipo en el
-  catálogo, no del vehículo que llega.
+  catálogo, no del vehículo que llega. El servicio rechaza tipos repetidos y dependencias nulas.
+- Repositorio: guarda por identidad, no duplica el mismo objeto y `listar()` devuelve una copia.
 - Registro: se crea activo con los datos de la entrada, se cierra una sola vez con
-  `registrarSalida` y rechaza datos nulos o valores inválidos.
+  `registrarSalida` y rechaza datos nulos o en blanco, tarifa o valor inválidos y una salida anterior
+  a la entrada.
 - Identificadores: `abc123`, `ABC123` y `ABC 123` son el mismo identificador al entrar, al salir y
-  en el tiquete. Un identificador nulo o en blanco, al entrar o al salir, se rechaza con excepción y
-  no guarda nada.
+  en el tiquete; se quitan espacios, controles e invisibles, incluso fuera del BMP. Un identificador
+  nulo o en blanco, al entrar o al salir, se rechaza con excepción y no guarda nada.
 - Entradas inválidas: un vehículo, un cliente o una hora nulos, y una placa nula o en blanco, se
   rechazan y no guardan nada. Una entrada válida sigue funcionando. Una placa en blanco se rechaza
   aunque el cupo esté lleno o el tipo no exista.
@@ -131,7 +134,8 @@ Las pruebas cubren:
 - Tipo de vehículo o medio de pago fuera del catálogo: se rechazan. El vehículo rechazado no aumenta
   el número de registros guardados, y el que intentó salir con un medio no válido sigue activo y sin
   cobro.
-- Referencias de Nequi y Daviplata: cada medio genera su consecutivo.
+- Referencias de Nequi y Daviplata: cada medio genera su consecutivo; el servicio cobra con la
+  instancia del catálogo aunque reciba otra instancia con el mismo código.
 - Catálogo de medios: rechaza la lista vacía y los códigos nulos, en blanco o repetidos, y
   conserva el orden del cierre.
 - Recargo de 3 % con tarjeta, y ausencia de recargo en Nequi y Daviplata.
@@ -150,7 +154,8 @@ Las pruebas cubren:
   omite los tipos sin registros.
 - Avisos por correo: la salida y la promoción solo llegan a clientes con correo. Un correo vacío o
   en blanco cuenta como ausencia de correo. Si el notificador lanza una excepción, la salida queda
-  cobrada y los demás clientes reciben la promoción.
+  cobrada y los demás clientes reciben la promoción. Un cliente con varios registros recibe un
+  correo por cada uno.
 - Correos: se recortan espacios, controles e invisibles al inicio y al final; un formato
   inválido o un correo de más de 254 caracteres se rechaza al crear el cliente.
 - Aserciones: `igual`, `verdadero`, `contiene`, `contieneLinea`, `noContiene`, `noContieneLinea` y

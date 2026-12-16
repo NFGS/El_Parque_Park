@@ -39,6 +39,8 @@ public final class PruebaIdentificadores {
         salidaConEspacioUnicodeEncuentraLaPlaca();
         System.out.println("OK: U+2028 cuenta como espacio: la salida con ABC U+2028 123 "
                 + "encuentra ABC123");
+        normalizarIdentificadorQuitaControlesEInvisibles();
+        System.out.println("OK: normalizar quita controles e invisibles, incluso fuera del BMP");
     }
 
     private static void mayusculasYEspaciosNoCreanPlacasDistintas() {
@@ -141,6 +143,13 @@ public final class PruebaIdentificadores {
                 "Una salida con identificador en blanco debe rechazarse");
         Afirmar.verdadero(montaje.repositorio().buscarActivo("ABC123") != null,
                 "Una salida rechazada no debe cerrar el registro activo");
+    }
+
+    private static void normalizarIdentificadorQuitaControlesEInvisibles() {
+        String invisible = new String(Character.toChars(0xE0001));
+        Afirmar.igual("ABC123", Vehiculo.normalizarIdentificador(
+                "a\u200B b\u001F c\u00A0123" + invisible),
+                "Los espacios, controles e invisibles deben quitarse antes de pasar a mayúsculas");
     }
 
     private static void salidaConEspacioUnicodeEncuentraLaPlaca() {

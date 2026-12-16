@@ -5,6 +5,7 @@ import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteEstandar;
 import parqueadero.modelo.Moto;
 import parqueadero.pago.MedioPago;
+import parqueadero.pago.Nequi;
 import parqueadero.pruebas.MontajePrueba.Montaje;
 
 /**
@@ -28,6 +29,9 @@ public final class PruebaReferencias {
         nequiYDaviplataNoTienenRecargo();
         System.out.println(
                 "OK: un carro de 1 hora cuesta $4.000 con Nequi y con Daviplata, sin recargo");
+        elServicioCobraConLaInstanciaDelCatalogo();
+        System.out.println(
+                "OK: el servicio cobra con la instancia del catálogo y no con la recibida");
     }
 
     private static void pagosNequiGeneranConsecutivo() {
@@ -97,6 +101,26 @@ public final class PruebaReferencias {
                 "Un carro de 1 hora pagado con Nequi no debe tener recargo");
         Afirmar.contieneLinea(conDaviplata, "Valor:    $4.000",
                 "Un carro de 1 hora pagado con Daviplata no debe tener recargo");
+    }
+
+    private static void elServicioCobraConLaInstanciaDelCatalogo() {
+        Montaje montaje = MontajePrueba.crear();
+        Cliente ana = new ClienteEstandar("Ana Gomez", null);
+        Cliente luis = new ClienteEstandar("Luis Rios", null);
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Carro("ABC123"), ana, MontajePrueba.hora(8, 0)));
+        Afirmar.capturar(() -> montaje.taquillero().registrarEntrada(
+                new Moto("XYZ98F"), luis, MontajePrueba.hora(8, 0)));
+
+        String primera = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "ABC123", MontajePrueba.hora(9, 0), new Nequi()));
+        String segunda = Afirmar.capturar(() -> montaje.taquillero().registrarSalida(
+                "XYZ98F", MontajePrueba.hora(9, 0), new Nequi()));
+
+        Afirmar.contieneLinea(primera, "Ref.:     NEQUI-1001",
+                "El primer cobro debe salir de la instancia Nequi del catálogo");
+        Afirmar.contieneLinea(segunda, "Ref.:     NEQUI-1002",
+                "El segundo cobro debe continuar el consecutivo del catálogo");
     }
 
     private static String salidaTrasUnaHora(Montaje montaje, MedioPago medio) {
