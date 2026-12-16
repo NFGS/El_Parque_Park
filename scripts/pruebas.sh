@@ -25,10 +25,58 @@ nombre_clase() {
   printf '%s\n' "${clase//\//.}"
 }
 
-# Quita primero los bloques /* */ y después los comentarios //. Así una llamada dentro de un
-# comentario no cuenta como llamada, y un bloque Javadoc alrededor de un caso no lo oculta.
+# Quita los comentarios respetando cadenas, caracteres y bloques de texto: una llamada dentro
+# de una cadena cuenta como llamada, y un /* dentro de un comentario de línea no oculta código.
 sin_comentarios() {
-  sed -z 's#/\*\([^*]\|\*\+[^*/]\)*\*\+/##g' "$1" | sed 's#//.*$##'
+  awk '
+    BEGIN { bloque = 0; cadena = 0; caracter = 0; texto = 0; sq = sprintf("%c", 39) }
+    {
+      linea = $0
+      salida = ""
+      i = 1
+      n = length(linea)
+      while (i <= n) {
+        c = substr(linea, i, 1)
+        if (bloque == 1) {
+          if (c == "*" && substr(linea, i + 1, 1) == "/") {
+            bloque = 0; i += 2
+          } else {
+            i++
+          }
+          continue
+        }
+        if (texto == 1) {
+          if (c == "\\") { salida = salida c substr(linea, i + 1, 1); i += 2; continue }
+          if (substr(linea, i, 3) == "\"\"\"") {
+            texto = 0; salida = salida "\"\"\""; i += 3; continue
+          }
+          salida = salida c; i++; continue
+        }
+        if (cadena == 1) {
+          salida = salida c
+          if (c == "\\") { salida = salida substr(linea, i + 1, 1); i += 2; continue }
+          if (c == "\"") { cadena = 0 }
+          i++; continue
+        }
+        if (caracter == 1) {
+          salida = salida c
+          if (c == "\\") { salida = salida substr(linea, i + 1, 1); i += 2; continue }
+          if (c == sq) { caracter = 0 }
+          i++; continue
+        }
+        if (substr(linea, i, 3) == "\"\"\"") {
+          texto = 1; salida = salida "\"\"\""; i += 3; continue
+        }
+        if (c == "\"") { cadena = 1; salida = salida c; i++; continue }
+        if (c == sq) { caracter = 1; salida = salida c; i++; continue }
+        if (c == "/" && substr(linea, i + 1, 1) == "/") { break }
+        if (c == "/" && substr(linea, i + 1, 1) == "*") { bloque = 1; i += 2; continue }
+        salida = salida c
+        i++
+      }
+      print salida
+    }
+  ' "$1"
 }
 
 # Un caso es un método estático sin parámetros, con cualquier visibilidad. El nombre admite

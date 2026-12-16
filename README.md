@@ -509,9 +509,9 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   de más de 254 caracteres se rechaza.
 - **La detección de casos sin llamar de `pruebas.sh` es textual.** Revisa los métodos `static void
   nombre()` sin parámetros de cada clase y busca una llamada `nombre()` seguida de `;`, `)`, o `,`
-  fuera de los comentarios. No analiza el código: una llamada dentro de una cadena cuenta como
-  llamada, y una referencia con `::` o una llamada partida en dos líneas se informan como no
-  llamadas.
+  fuera de los comentarios. Quita los comentarios respetando cadenas, caracteres y bloques de
+  texto, así que una llamada dentro de una cadena cuenta como llamada. No analiza el código: una
+  referencia con `::` o una llamada partida en dos líneas se informan como no llamadas.
 - **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no
   el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo
   las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.
