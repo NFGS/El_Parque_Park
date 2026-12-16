@@ -362,8 +362,8 @@ nueva y su registro en `Main`.
 
 - `salida-esperada-extension.txt` es la salida de referencia de la extensión. Respecto de
   `salida-esperada.txt`, agrega los tiquetes de JKL321 y la línea `Daviplata: $15.000`. Cambia el
-  total del cierre y los ingresos del reporte de $15.654 a $30.654, y agrega la línea `Camionetas:
-  1`.
+  total del cierre y los ingresos del reporte de $15.654 a $30.654. También agrega la línea
+  del reporte `Camionetas: 1`.
 - Se construyó editando una copia de `salida-esperada.txt`, no copiando la salida del programa.
   Después, la salida del programa se comparó con ese archivo, sin diferencias.
 
@@ -439,17 +439,18 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
 - **Un cobro de $0 también hace aparecer el medio en el cierre.** Una mensualidad cobra $0 por
   evento. La caja registra el medio desde su primer cobro, aunque el valor sea cero. Por eso el
   cierre muestra, por ejemplo, `Efectivo: $0` si ese medio no tuvo otros cobros.
-- **Un medio que no está en el catálogo se rechaza.** El servicio imprime `Medio de pago no valido:
-  <código>`, no cobra y el vehículo sigue activo. El código base hacía lo mismo, así que este caso
-  no cambió.
+- **Un medio que no está en el catálogo se rechaza.** El servicio imprime
+  `Medio de pago no valido: <código>`, no cobra y el vehículo sigue activo. El código base hacía
+  lo mismo, así que este caso no cambió.
 - **La línea `Daviplata:` desplaza el valor en una columna.** El rótulo `Daviplata:` ya llena las 10
   columnas que el cierre reserva para el rótulo. El formato de la extensión (`Daviplata: $15.000`)
   deja un espacio después, así que el valor queda una columna a la derecha de los demás.
 - **Una placa activa no se registra otra vez, ni con otro tipo ni con otra escritura.** El código
   base aceptaba una segunda entrada de la misma placa: ocupaba otro cupo, y la salida cobraba desde
-  el primer registro. Ahora la entrada se rechaza con el mensaje `El vehiculo <identificador> ya
-  esta en el parqueadero` (el identificador es la placa, o el código de ficha en las bicicletas), y
-  no ocupa cupo ni se guarda. Una placa que ya salió sí puede volver a entrar.
+  el primer registro. Ahora la entrada se rechaza con el mensaje
+  `El vehiculo <identificador> ya esta en el parqueadero` (el identificador es la placa, o el
+  código de ficha en las bicicletas), y no ocupa cupo ni se guarda. Una placa que ya salió sí
+  puede volver a entrar.
 - **Una entrada con datos inválidos se rechaza con una excepción, antes de guardar nada.** Son
   inválidos un vehículo nulo, un cliente nulo, una hora nula, y una placa nula o en blanco. El
   código base aceptaba una placa en blanco y la usaba sin error: esa regla es nueva, no una
@@ -461,8 +462,8 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   cuando la salida era 30 minutos antes, y un valor negativo cuando era una hora antes. El código
   base cerraba el registro con ese cobro negativo. Con Nequi, además consumía una referencia.
   Daviplata no existe en el código base. Antes de este cambio, una salida anterior con Daviplata
-  también consumía `DAVIPLATA-2001`. Ahora el servicio imprime `La salida de <identificador> es
-  anterior a su entrada`, y el vehículo sigue activo.
+  también consumía `DAVIPLATA-2001`. Ahora el servicio imprime
+  `La salida de <identificador> es anterior a su entrada`, y el vehículo sigue activo.
 - **Un correo vacío o en blanco se trata como cliente sin correo.** El código base enviaba el aviso
   de salida y las promociones a esa dirección, aunque estuviera vacía o solo tuviera espacios. Ahora
   el cliente no recibe avisos.
@@ -502,19 +503,20 @@ Estos casos no aparecen en el escenario base. Cada punto dice qué hace el códi
   esa coincidencia.
 - **El servicio depende de clases concretas.** `ParqueaderoService` usa directamente `Caja`,
   `Promociones`, `ReporteMensual` y `CatalogoMedios`, que no tienen interfaz. `Caja`,
-  `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`, así que cambiar un
-  formato de salida exige tocar esas clases. Los roles `Taquillero` y `Administrador` también
+  `Promociones`, `ReporteMensual` y `ParqueaderoService` escriben directamente en `System.out`
+  (además de las clases de consola `ImpresoraConsola` y `NotificadorCorreo`), así que cambiar
+  un formato de salida exige tocar esas clases. Los roles `Taquillero` y `Administrador` también
   dependen directamente de `ParqueaderoService`.
 - **Solo se revisa el formato del correo.** `ana@dominio.invalido` se acepta: no se consulta si el
   dominio existe. La parte local admite letras ASCII, dígitos y los signos punto, `_`, `%`, `+` y
   `-`, con puntos solo entre partes no vacías. El dominio admite letras ASCII, dígitos y guiones
   interiores en cada etiqueta, separadas por puntos, y una extensión de dos letras o más. Un correo
   de más de 254 caracteres se rechaza.
-- **La detección de casos sin llamar de `pruebas.sh` es textual.** Revisa los métodos `static void
-  nombre()` sin parámetros de cada clase y busca una llamada `nombre()` seguida de `;`, `)`, o `,`
-  fuera de los comentarios. Quita los comentarios respetando cadenas, caracteres y bloques de
-  texto, así que una llamada dentro de una cadena cuenta como llamada. No analiza el código: una
-  referencia con `::` o una llamada partida en dos líneas se informan como no llamadas.
+- **La detección de casos sin llamar de `pruebas.sh` es textual.** Revisa los métodos
+  `static void nombre()` sin parámetros de cada clase y busca una llamada `nombre()` seguida de
+  `;`, `)`, o `,` fuera de los comentarios. Quita los comentarios respetando cadenas, caracteres
+  y bloques de texto, así que una llamada dentro de una cadena cuenta como llamada. No analiza el
+  código: una referencia con `::` o una llamada partida en dos líneas se informan como no llamadas.
 - **Las pruebas cubren una parte del sistema.** Comprueban las líneas que enumera «Pruebas», pero no
   el formato completo de los tiquetes, del cierre de caja ni del reporte mensual; esas partes solo
   las compara `./scripts/verificar.sh`. Ninguno de los problemas de esta sección tiene prueba.
@@ -645,8 +647,9 @@ sin imprimir la línea final.
 ./scripts/verificar.sh --help
 ```
 
-Resultado observado: código de salida 2 y el mensaje `error: no existe o no es un archivo: '--help'
-(la ruta se toma desde la raíz)`. El script no compila ni escribe nada, y no imprime `OK`.
+Resultado observado: código de salida 2 y el mensaje:
+`error: no existe o no es un archivo: '--help' (la ruta se toma desde la raíz)`. El script no
+compila ni escribe nada, y no imprime `OK`.
 
 ### Checklist de verificación
 
@@ -654,10 +657,10 @@ Resultado observado: código de salida 2 y el mensaje `error: no existe o no es 
 - [x] Ninguna clase lanza `UnsupportedOperationException` (bloque 8).
 - [x] Ninguna clase decide cómo tratar un vehículo o un cliente con `instanceof` (bloque 8).
 - [x] Ninguna clase crea con `new` las dependencias que necesita; solo `Main` las crea (bloque 9).
-- [x] Con la extensión, el tiquete de salida de la camioneta muestra `Valor: $15.000` y `Ref.:
-  DAVIPLATA-2001`. El cierre muestra `Daviplata: $15.000` y `Total: $30.654`. El reporte muestra
-  `Camionetas: 1` e `Ingresos: $30.654`. Estas líneas están en `salida-esperada-extension.txt`, que
-  el bloque 2 compara con la salida de `Main`.
+- [x] Con la extensión, el tiquete de salida de la camioneta muestra `Valor:    $15.000` y
+  `Ref.:     DAVIPLATA-2001`. El cierre muestra `Daviplata: $15.000` y `Total:    $30.654`. El
+  reporte muestra `Camionetas: 1` e `Ingresos:   $30.654`. Estas líneas están en
+  `salida-esperada-extension.txt`, que el bloque 2 compara con la salida de `Main`.
 
 ### Qué no cubre la verificación
 

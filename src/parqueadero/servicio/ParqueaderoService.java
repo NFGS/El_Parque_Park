@@ -36,7 +36,8 @@ public class ParqueaderoService {
      * Caja, Promociones, ReporteMensual y CatalogoMedios son clases concretas: no tienen
      * una segunda implementación prevista.
      *
-     * @param tipos          tipos de vehículo del parqueadero, sin tipos repetidos
+     * @param tipos          tipos de vehículo aceptados, sin tipos repetidos; de cada uno se
+     *                       usan el tipo, el cupo, la tarifa y la etiqueta del reporte
      * @param catalogoMedios medios de pago aceptados en la salida
      * @param repositorio    almacén de los registros de entrada y salida
      * @param notificador    canal para avisar a los clientes

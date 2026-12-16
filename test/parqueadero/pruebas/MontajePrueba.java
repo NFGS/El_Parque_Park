@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 
 import parqueadero.caja.Caja;
 import parqueadero.impresion.ImpresoraConsola;
@@ -45,8 +45,8 @@ final class MontajePrueba {
      * @return el parqueadero y los puntos de acceso que usan los casos
      */
     static Montaje crear() {
-        // Un representante por tipo, como en Main. La lista aporta tipo y etiqueta del reporte;
-        // cupo y tarifa salen del vehículo que llega; el identificador del representante no se usa.
+        // Un representante por tipo, como en Main. La lista aporta tipo, cupo, tarifa y etiqueta
+        // del reporte; el vehículo que llega solo aporta su tipo y su identificador.
         List<Vehiculo> tipos = List.of(new Carro(""), new Moto(""), new Bicicleta(""),
                 new Camioneta(""));
 

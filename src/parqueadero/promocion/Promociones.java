@@ -23,8 +23,8 @@ public class Promociones {
     /**
      * Envía el mensaje promocional por cada registro cuyo cliente tenga correo.
      * Incluye registros activos y cerrados y no deduplica por cliente: quien
-     * tenga varios registros recibe un correo por cada uno. Si el envío a un cliente falla,
-     * imprime un aviso y sigue con los demás.
+     * tenga varios registros recibe un correo por cada uno. Si el envío a un cliente lanza una
+     * excepción de tiempo de ejecución, imprime un aviso y sigue con los demás.
      *
      * @param registros registros de los que se toma el correo del cliente
      * @param mensaje   texto de la promoción
